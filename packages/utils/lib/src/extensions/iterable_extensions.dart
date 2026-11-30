@@ -1,11 +1,6 @@
+/// For `firstWhereOrNull` use `package:collection` (same name there; keeping
+/// both would make imports ambiguous).
 extension IterableX<T> on Iterable<T> {
-  T? firstWhereOrNull(bool Function(T element) test) {
-    for (final element in this) {
-      if (test(element)) return element;
-    }
-    return null;
-  }
-
   /// Groups elements by [keyOf], preserving encounter order.
   Map<K, List<T>> groupBy<K>(K Function(T element) keyOf) {
     final result = <K, List<T>>{};

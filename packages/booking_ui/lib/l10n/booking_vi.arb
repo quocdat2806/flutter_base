@@ -1,0 +1,36 @@
+{
+  "@@locale": "vi",
+  "periodMorning": "Sáng",
+  "periodAfternoon": "Chiều",
+  "periodEvening": "Tối",
+  "timeSlotRequired": "Vui lòng chọn khung giờ khám",
+  "timeSlotEmpty": "Không có khung giờ khám trống cho ngày này",
+  "sessionFull": "Ca này đã đủ chỗ",
+  "sessionCrowded": "Ca đông, Chăm sóc khách hàng sẽ gọi xác nhận",
+  "slotBookedCount": "{count} đã đặt",
+  "@slotBookedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "slotFullTag": "Đã đủ",
+  "legendPast": "Đã quá giờ",
+  "legendAvailable": "Còn trống",
+  "statusBooked": "Chờ tiếp nhận",
+  "statusAccepted": "Đã tiếp nhận",
+  "statusConfirmed": "Đã xác nhận",
+  "statusArrived": "Đã đến khám",
+  "statusMissed": "Bị nhỡ",
+  "statusCancelled": "Đã huỷ",
+  "staffBooked": "Đặt bởi CSKH",
+  "fullNameLabel": "Họ và tên",
+  "fullNameHint": "Nhập họ và tên",
+  "fullNameRequired": "Vui lòng nhập họ và tên",
+  "phoneLabel": "Số điện thoại",
+  "phoneHint": "Nhập số điện thoại liên hệ",
+  "phoneRequired": "Vui lòng nhập số điện thoại",
+  "phoneInvalid": "Số điện thoại không hợp lệ, vui lòng nhập 10 chữ số bắt đầu từ số 0 hoặc +84",
+  "legendSelected": "Đang chọn"
+}

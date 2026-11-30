@@ -1,195 +1,189 @@
-// import 'dart:async';
+import 'dart:async';
 
-// import 'package:api_client/api_client.dart';
-// import 'package:auth/auth.dart';
-// import 'package:core/core.dart';
-// import 'package:flutter/foundation.dart';
-// import 'package:flutter/widgets.dart';
-// import 'package:flutter_bloc/flutter_bloc.dart';
-// import 'package:provider/single_child_widget.dart';
-// import 'package:storage/storage.dart';
+import 'package:api_client/api_client.dart';
+import 'package:auth/auth.dart';
+import 'package:core/core.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:storage/storage.dart';
+import 'package:telemetry/telemetry.dart';
 
-// import '../blocs/auth/auth_bloc.dart';
-// import '../blocs/theme/theme_mode_cubit.dart';
-// import 'app_bloc_observer.dart';
-// import 'app_dependencies.dart';
+import '../cache/session_cache_guard.dart';
+import '../di/di.dart';
+import '../di/injection.dart';
+import '../di/modules/auth_module.dart';
+import '../di/modules/cache_module.dart';
+import '../di/modules/connectivity_module.dart';
+import '../di/modules/di_module.dart';
+import '../di/modules/network_module.dart';
+import '../di/modules/storage_module.dart';
+import '../network/network_info.dart';
+import '../observers/app_bloc_observer.dart';
 
-// /// Startup sequence shared by every app. Each app extends this and only
-// /// declares what is specific to it:
-// ///
-// /// ```dart
-// /// final class PatientBootstrap extends AppBootstrap {
-// ///   @override
-// ///   String get namespace => 'patient';
-// ///
-// ///   @override
-// ///   Widget buildApp(AppDependencies deps) => const PatientApp();
-// ///
-// ///   @override
-// ///   List<SingleChildWidget> extraProviders(AppDependencies deps) => [
-// ///     RepositoryProvider<UserRepository>(
-// ///       create: (_) => UserRepositoryImpl(client: deps.apiClient, ...),
-// ///     ),
-// ///   ];
-// /// }
-// ///
-// /// void main() => PatientBootstrap().run(AppConfig.fromEnvironment());
-// /// ```
-// ///
-// /// Provided to the tree: [AppConfig], [AppLogger], [StorageService] (prefs),
-// /// [SecureStorage], [ApiClient], [AuthManager], plus [AuthBloc] and
-// /// [ThemeModeCubit].
-// abstract class AppBootstrap {
-//   /// Prefix for every storage key of this app, e.g. `'patient'`.
-//   String get namespace;
+/// Startup sequence shared by every app:
+///
+/// ```dart
+/// final class PatientBootstrap extends AppBootstrap {
+///   @override
+///   String get namespace => 'patient';
+///
+///   @override
+///   List<DIModule> get appModules => [PatientRepoModule()];
+///
+///   @override
+///   Widget get app => const PatientApp();
+/// }
+///
+/// void main() => PatientBootstrap().run(AppConfig.fromEnvironment());
+/// ```
+///
+/// Telemetry: [AnalyticsService] and [CrashReportingService] are in [getIt];
+/// override [analyticsProviders] / [crashReporters] to plug in vendors.
+abstract class AppBootstrap {
+  /// Prefix for every storage key of this app, e.g. `'patient'`.
+  String get namespace;
 
-//   /// Root widget of the app (usually a `MaterialApp.router`).
-//   Widget buildApp(AppDependencies deps);
+  /// Auth endpoint paths / response shape of the backend (used by the
+  /// default [createAuthApi]).
+  AuthEndpoints get authEndpoints => const AuthEndpoints();
 
-//   /// App-specific repositories / blocs, placed below the shared providers so
-//   /// they can read them.
-//   List<SingleChildWidget> extraProviders(AppDependencies deps) => const [];
+  /// Login backend. Override for SSO, badge or PIN login.
+  AuthApi createAuthApi(ApiClient api) =>
+      RestAuthApi(api, endpoints: authEndpoints);
 
-//   /// App-specific async setup (Firebase, analytics, remote config…), run
-//   /// after the shared services exist and before the first frame.
-//   Future<void> onInit(AppDependencies deps) async {}
+  /// Cache backend. Default keeps data in memory only; an app that must work
+  /// offline would need its own (encrypted) store.
+  CacheStore createCacheStore() => MemoryCacheStore();
 
-//   /// Logger for this run. Override to plug in a crash-reporting adapter.
-//   AppLogger createLogger(AppConfig config) =>
-//       config.isProd ? const NoopLogger() : const ConsoleLogger();
+  /// Headers sent with every request (e.g. app id, platform, version).
+  Map<String, String> get defaultHeaders => const {};
 
-//   /// Called for every uncaught error (framework, platform, zone) after it
-//   /// has been logged. Override to forward to crash reporting.
-//   void onUncaughtError(Object error, StackTrace stackTrace) {}
+  /// App interceptors, run after auth and retry. Register app-specific
+  /// behaviour here without touching the shared packages, e.g. a tenant
+  /// header added only to some requests, or a consent gate.
+  List<Interceptor> get extraInterceptors => const [];
 
-//   /// Auth endpoint paths, when the backend differs from the defaults.
-//   AuthEndpoints get authEndpoints => const AuthEndpoints();
+  /// Error body format of the backend. The default understands the common
+  /// shapes (`message`, `errorCode`/`code`, `errors`, nested `error`);
+  /// override for another contract.
+  ErrorBodyParser get errorBodyParser => defaultErrorBodyParser;
 
-//   /// Headers sent with every request (e.g. app id / platform).
-//   Map<String, String> get defaultHeaders => const {};
+  /// Shared modules. Override only to change the set itself; for endpoints
+  /// and interceptors override the getters above.
+  List<DIModule> get coreModules => [
+    StorageModule(namespace, createCacheStore: createCacheStore),
+    const ConnectivityModule(),
+    NetworkModule(
+      isOnline: isOnlineFromNetworkInfo,
+      defaultHeaders: defaultHeaders,
+      extraInterceptors: extraInterceptors,
+      parseErrorBody: errorBodyParser,
+    ),
+    AuthModule(createApi: createAuthApi),
+    const CacheModule(),
+  ];
 
-//   Future<void> run(AppConfig config) async {
-//     final logger = createLogger(config);
+  /// Id of the signed-in account, from the user JSON returned with the
+  /// tokens. The cache is wiped when a different account signs in.
+  String? cacheOwnerId(JsonMap user) => user['id']?.toString();
 
-//     void report(Object error, StackTrace stackTrace) {
-//       logger.e(
-//         'Uncaught error',
-//         tag: 'app',
-//         error: error,
-//         stackTrace: stackTrace,
-//       );
-//       onUncaughtError(error, stackTrace);
-//     }
+  /// Registers app error codes / messages (`ErrorMessages.register`), before
+  /// DI so every module sees them.
+  void registerErrors() {}
 
-//     await runZonedGuarded(() async {
-//       WidgetsFlutterBinding.ensureInitialized();
+  /// App-specific registrations (repositories, blocs...).
+  List<DIModule> get appModules => const [];
 
-//       FlutterError.onError = (details) {
-//         FlutterError.presentError(details);
-//         report(details.exception, details.stack ?? StackTrace.current);
-//       };
-//       PlatformDispatcher.instance.onError = (error, stackTrace) {
-//         report(error, stackTrace);
-//         return true;
-//       };
+  /// App-specific setup (Firebase, printer...), after DI, before first frame.
+  Future<void> onInit(AppConfig config) async {}
 
-//       final deps = await AppDependencies.create(
-//         config: config,
-//         namespace: namespace,
-//         logger: logger,
-//         authEndpoints: authEndpoints,
-//         defaultHeaders: defaultHeaders,
-//       );
-//       if (!config.isProd) Bloc.observer = AppBlocObserver(logger);
+  /// Analytics backends, read after [onInit] so vendor SDKs are initialised.
+  /// Default: print events outside release builds.
+  List<AnalyticsProvider> get analyticsProviders => [
+    if (!kReleaseMode) LoggerAnalyticsProvider(log),
+  ];
 
-//       await onInit(deps);
+  /// Crash backends (e.g. a Crashlytics adapter), read after [onInit].
+  /// Uncaught errors are always logged in debug, so the default is none.
+  List<CrashReporter> get crashReporters => const [];
 
-//       // Resolve the session and saved theme before the first frame so the
-//       // router starts on the right screen with the right theme.
-//       await deps.auth.restoreSession();
-//       final themeModeCubit = ThemeModeCubit(deps.prefs);
-//       await themeModeCubit.load();
+  /// Root widget (usually a `MaterialApp.router`).
+  Widget get app;
 
-//       runApp(
-//         MultiRepositoryProvider(
-//           providers: [
-//             RepositoryProvider<AppConfig>.value(value: deps.config),
-//             RepositoryProvider<AppLogger>.value(value: deps.logger),
-//             RepositoryProvider<StorageService>.value(value: deps.prefs),
-//             RepositoryProvider<SecureStorage>.value(value: deps.secureStorage),
-//             RepositoryProvider<ApiClient>.value(value: deps.apiClient),
-//             RepositoryProvider<AuthManager>.value(value: deps.auth),
-//           ],
-//           child: MultiBlocProvider(
-//             providers: [
-//               BlocProvider<AuthBloc>(create: (_) => AuthBloc(deps.auth)),
-//               BlocProvider<ThemeModeCubit>.value(value: themeModeCubit),
-//               ...extraProviders(deps),
-//             ],
-//             child: buildApp(deps),
-//           ),
-//         ),
-//       );
-//     }, report);
-//   }
-// }
+  Future<void> run(AppConfig config) async {
+    await runZonedGuarded(() async {
+      WidgetsFlutterBinding.ensureInitialized();
 
-// packages/app_core/lib/src/bootstrap/app_bootstrap.dart
+      // Logs may contain health data: never log in release builds.
+      AppLogger.init(enabled: !kReleaseMode);
+      Bloc.observer = AppBlocObserver(crash: _crash);
+      registerErrors();
 
-// abstract class AppBootstrap {
-//   /// Mỗi app override — DI riêng.
-//   List<DIModule> get appModules => [];
+      // Registered before DI so startup errors are caught too; vendors are
+      // attached after onInit.
+      getIt
+        ..registerSingleton(_analytics)
+        ..registerSingleton(_crash);
 
-//   /// Mỗi app override — setup riêng (Firebase, Printer...).
-//   Future<void> onInit(AppConfig config) async {}
+      // Bugs that code turned into a Failure (e.g. RepositoryMixin.safeCall).
+      UnexpectedErrors.handler = (error, stack) =>
+          unawaited(_crash.recordError(error, stack));
 
-//   /// Widget gốc.
-//   Widget get app;
+      FlutterError.onError = (details) {
+        onFlutterError(details);
+        unawaited(
+          _crash.recordError(
+            details.exception,
+            details.stack,
+            reason: details.context?.toString(),
+            fatal: true,
+          ),
+        );
+      };
+      PlatformDispatcher.instance.onError = (error, stack) {
+        _reportUncaught(error, stack);
+        return true;
+      };
 
-//   Future<void> run(AppConfig config) async {
-//     await runZonedGuarded(
-//       () async {
-//         WidgetsFlutterBinding.ensureInitialized();
+      await Injection.init(config, [...coreModules, ...appModules]);
+      await onInit(config);
+      analyticsProviders.forEach(_analytics.addProvider);
+      crashReporters.forEach(_crash.addReporter);
 
-//         // Logger
-//         AppLogger.init(enabled: config.isDev);
+      // Resolve the session before the first frame so the router starts on
+      // the right screen.
+      final auth = getIt<AuthManager>();
+      await auth.restoreSession();
+      // Wipe or claim the cache for this account before any screen reads it.
+      await getIt<SessionCacheGuard>().start(
+        auth.status,
+        current: auth.currentStatus,
+        ownerId: () => switch (auth.user) {
+          final user? => cacheOwnerId(user),
+          null => null,
+        },
+      );
 
-//         // Error messages
-//         ErrorMessages.setLocale('vi');
+      runApp(app);
+    }, _reportUncaught);
+  }
 
-//         // BLoC observer
-//         if (config.isDev) {
-//           Bloc.observer = AppBlocObserver();
-//         }
+  final _analytics = AnalyticsService();
+  final _crash = CrashReportingService();
 
-//         // DI — shared + app-specific
-//         await Injection.init(config, appModules: appModules);
+  void _reportUncaught(Object error, StackTrace stack) {
+    onUncaughtError(error, stack);
+    unawaited(_crash.recordError(error, stack, fatal: true));
+  }
 
-//         // App-specific init (Firebase, Printer...)
-//         await onInit(config);
+  void onFlutterError(FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    log.e('Flutter error', error: details.exception, stackTrace: details.stack);
+  }
 
-//         // Error handling
-//         FlutterError.onError = onFlutterError;
-//         PlatformDispatcher.instance.onError = (error, stack) {
-//           onPlatformError(error, stack);
-//           return true;
-//         };
-
-//         runApp(app);
-//       },
-//       onUncaughtError,
-//     );
-//   }
-
-//   void onFlutterError(FlutterErrorDetails details) {
-//     log.e('Flutter error', error: details.exception, stackTrace: details.stack);
-//   }
-
-//   void onPlatformError(Object error, StackTrace stack) {
-//     log.e('Platform error', error: error, stackTrace: stack);
-//   }
-
-//   void onUncaughtError(Object error, StackTrace stack) {
-//     log.e('Uncaught error', error: error, stackTrace: stack);
-//   }
-// }
+  void onUncaughtError(Object error, StackTrace stack) {
+    log.e('Uncaught error', error: error, stackTrace: stack);
+  }
+}

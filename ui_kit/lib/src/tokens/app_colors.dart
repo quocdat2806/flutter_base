@@ -1,16 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Brand palette. The full Material 3 [ColorScheme] is generated from
-/// [seed] via [ColorScheme.fromSeed]; widgets should read colors from
-/// `Theme.of(context).colorScheme` instead of using these constants directly.
-abstract final class AppColors {
-  /// Primary brand color used to generate the tonal palette.
-  static const Color seed = Color(0xFF00897B);
-
-  static const Color success = Color(0xFF2E7D32);
-  static const Color warning = Color(0xFFED6C02);
-  static const Color info = Color(0xFF0277BD);
-}
+import 'design/app_tokens.dart';
 
 /// Semantic colors that Material 3's [ColorScheme] does not cover
 /// (success / warning / info). Access with `context.semanticColors`.
@@ -31,25 +21,23 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     required this.onInfoContainer,
   });
 
+  /// From the design tokens of [brightness] (`feedback*` colors).
   factory AppSemanticColors.fromBrightness(Brightness brightness) {
-    ColorScheme s(Color c) =>
-        ColorScheme.fromSeed(seedColor: c, brightness: brightness);
-    final success = s(AppColors.success);
-    final warning = s(AppColors.warning);
-    final info = s(AppColors.info);
+    final c = (brightness == Brightness.dark ? AppTokens.dark : AppTokens.light)
+        .color;
     return AppSemanticColors(
-      success: success.primary,
-      onSuccess: success.onPrimary,
-      successContainer: success.primaryContainer,
-      onSuccessContainer: success.onPrimaryContainer,
-      warning: warning.primary,
-      onWarning: warning.onPrimary,
-      warningContainer: warning.primaryContainer,
-      onWarningContainer: warning.onPrimaryContainer,
-      info: info.primary,
-      onInfo: info.onPrimary,
-      infoContainer: info.primaryContainer,
-      onInfoContainer: info.onPrimaryContainer,
+      success: c.feedbackSuccessStrong,
+      onSuccess: c.textOnColor,
+      successContainer: c.feedbackSuccessSubtle,
+      onSuccessContainer: c.feedbackSuccessTitle,
+      warning: c.feedbackWarningStrong,
+      onWarning: c.textOnWarning,
+      warningContainer: c.feedbackWarningSubtle,
+      onWarningContainer: c.feedbackWarningTitle,
+      info: c.feedbackInfoStrong,
+      onInfo: c.textOnColor,
+      infoContainer: c.feedbackInfoSubtle,
+      onInfoContainer: c.feedbackInfoTitle,
     );
   }
 

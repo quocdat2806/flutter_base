@@ -109,7 +109,7 @@ CREATE TABLE cache (
 CREATE INDEX idx_cache_expires ON cache(expires_at);
 ```
 
-Bảng được tạo trong `openAppDatabase()` (`packages/storage/lib/src/app_database.dart`).
+> **Đã bỏ (2026-11-28):** cache SQLite (`SqfliteCacheStore`, `openAppDatabase`) không còn. Cache JSON chỉ nằm trong RAM (`MemoryCacheStore`), không ghi xuống đĩa. Phần schema dưới đây chỉ còn giá trị tham khảo.
 
 ### Hai mốc thời gian: `ttl` và `maxAge`
 
@@ -286,29 +286,37 @@ Future<List<Message>> getMessages(String conversationId, int page) async {
 **Package:** `flutter_cache_manager` + `cached_network_image`
 **Dùng cho:** file binary (PDF, ảnh, audio)
 
-Có hai `CacheManager` riêng, cả hai nằm trong `FileCacheService` (`packages/app_core/lib/src/cache/`). Cả hai tải file qua `DioFileService`, tức là dùng chung Dio và interceptor của app.
+`FileCacheService` (`packages/app_core/lib/src/cache/`) chia hai loại, đều tải qua Dio của app (dùng chung interceptor):
 
-| Manager | Dùng cho | `stalePeriod` | Số file tối đa | Token | Sau logout |
-|---------|----------|---------------|----------------|-------|------------|
-| `public_files` | ảnh bác sĩ, banner | 7 ngày | 300 | Không gửi | Giữ |
-| `private_files` | đơn thuốc PDF, hoá đơn, file user upload | 24 giờ (hạn cứng) | 100 | Có | **Xoá** |
+| Loại | Dùng cho | Lưu ở | Giới hạn | Token | Sau logout |
+|------|----------|-------|----------|-------|------------|
+| File công khai (`publicFiles`) | ảnh bác sĩ, banner | Đĩa (`CacheManager` `public_files`) | 7 ngày, 300 file | Không gửi | Giữ |
+| File riêng tư (`PrivateFileCache`) | đơn thuốc PDF, kết quả, hoá đơn | **Chỉ RAM** | 25 MB (bỏ file lâu không mở nhất), tải lại sau 24 giờ | Có | **Xoá** |
 
-- Token chỉ được gắn khi file nằm trên **chính server API** (cùng origin với `apiBaseUri`), để không lộ token sang domain khác.
-- `SessionCacheGuard` xoá toàn bộ file riêng tư mỗi 24 giờ (dựa vào `PrefKeys.privateFilesClearedAt`) và khi logout.
-- Hiện file vẫn nằm trên server API, link cố định và cần token. Sau này chuyển sang S3 presigned URL (URL đổi mỗi lần) thì truyền `key` ổn định (id file) vào `getFilePath`.
+- File y tế không bao giờ xuống đĩa, nên không vào backup Android / iCloud. Trình xem cần đường dẫn thì dùng file tạm trong thư mục cache, đóng màn là xoá.
+- Mở lại trong cùng phiên: tức thì. Tắt app rồi mở lại: tải lại một lần.
+- Token chỉ được gắn khi file nằm trên **chính server API** (cùng origin với `apiBaseUri`).
+- `SessionCacheGuard` xoá file riêng tư khi logout và lúc khởi động (dọn file tạm sót lại).
+- Khi chuyển sang S3 presigned URL (URL đổi mỗi lần) thì truyền `key` ổn định (id file).
+- Người dùng muốn giữ file thì có nút "Lưu / Chia sẻ" chủ động, app không tự lưu ngầm.
 
 ### Cách dùng
 
 ```dart
 // Ảnh: luôn dùng AppNetworkImage, không dùng CachedNetworkImage trực tiếp
-AppNetworkImage(doctor.avatarUrl);
-AppNetworkImage(upload.url, private: true);
+AppNetworkImage(doctor.avatarUrl);              // đĩa
+AppNetworkImage(result.imageUrl, private: true); // RAM
 
-// PDF / audio player cần đường dẫn file
-final path = await fileCache.getFilePath(prescription.pdfUrl, private: true);
+// PDF: trình xem nhận bytes
+final bytes = await files.privateBytes(prescription.pdfUrl);
+// hoặc trình xem cần đường dẫn: file tạm bị xoá khi đóng màn
+await files.withPrivateFile(prescription.pdfUrl, extension: '.pdf',
+    (path) => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => PdfScreen(path: path)),
+    ));
 ```
 
-`AppNetworkImage` lấy `FileCacheService` qua `context.read`, nên cần có `RepositoryProvider<FileCacheService>` ở phía trên trong cây widget.
+`FileCacheService` lấy qua `getIt<FileCacheService>()` (đăng ký bởi `CacheModule`).
 
 ---
 
@@ -388,8 +396,8 @@ abstract final class CacheKeys {     // tầng 3, format <feature>.<name>[.<id>]
 }
 
 abstract final class CacheTtl { ... }   // ttl / maxAge dùng chung
-abstract final class PrefKeys { ... }   // tầng 2 (+ cache.owner, cache.private_files_cleared_at)
-abstract final class SecureKeys { ... } // tầng 1
+abstract final class PrefKeys { ... }   // tầng 2 (cache.owner)
+// tầng 1 (secure): key do package sở hữu đặt, vd `auth.tokens` trong SecureTokenStorage
 ```
 
 Quy tắc đặt key:
@@ -403,20 +411,14 @@ Quy tắc đặt key:
 ```
 packages/
 ├── core/                                 ← pure Dart, không import Flutter
-│   ├── constants/storage_keys.dart       ← CacheKeys, CacheTtl, PrefKeys, SecureKeys
+│   ├── constants/storage_keys.dart       ← CacheKeys, CacheTtl, PrefKeys
 │   └── interfaces/services/
 │       ├── storage_service.dart          ← SharedPrefs + Secure
 │       └── cache_store.dart              ← CacheStore, CacheRecord (tầng 3)
 │
 ├── storage/                              ← implementation
-│   ├── app_database.dart                 ← openAppDatabase(), tạo bảng cache
-│   ├── sqflite_cache_store.dart          ← CacheStore trên sqflite (mobile)
-│   └── memory_cache_store.dart           ← CacheStore trong RAM (web, test)
-│
-├── repositories/
-│   └── cache/
-│       ├── json_cache.dart               ← JsonCache: TTL, policy, session
-│       └── cache_policy.dart
+│   ├── memory_cache_store.dart           ← CacheStore trong RAM (backend duy nhất)
+│   └── cache/json_cache.dart, cache_policy.dart ← JsonCache: TTL, policy, session
 │
 └── app_core/
     └── cache/

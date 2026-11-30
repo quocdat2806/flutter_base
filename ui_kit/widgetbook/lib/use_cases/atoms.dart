@@ -276,6 +276,14 @@ final atomsFolder = WidgetbookFolder(
         ],
       ),
     }),
+    component('AppFieldLabel', {
+      'Required / optional': (context) => const Showcase(
+        children: [
+          AppFieldLabel('Họ và tên'),
+          AppFieldLabel('Ghi chú', isRequired: false),
+        ],
+      ),
+    }),
     component('AppAvatar', {
       'Playground': (context) {
         final k = context.knobs;

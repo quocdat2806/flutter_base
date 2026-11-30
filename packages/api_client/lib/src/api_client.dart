@@ -1,14 +1,13 @@
 import 'package:core/core.dart';
-import 'package:dio/dio.dart';
+import 'package:dio/dio.dart' hide ResponseDecoder;
 
 import 'api_options.dart';
+import 'decoders.dart';
 import 'error_mapper.dart';
 import 'interceptors/auth_interceptor.dart';
 import 'interceptors/logging_interceptor.dart';
+import 'interceptors/network_guard_interceptor.dart';
 import 'interceptors/retry_interceptor.dart';
-
-/// Converts a decoded response body into `T`.
-typedef ResponseDecoder<T> = T Function(Object? data);
 
 /// Static configuration for [ApiClient].
 final class ApiClientConfig {
@@ -46,7 +45,7 @@ final class ApiClientConfig {
 
 /// Single HTTP entry point for the whole app.
 ///
-/// * Every method throws an [AppException] subtype (never a [DioException]).
+/// * Every method throws a [Failure] subtype (never a [DioException]).
 /// * Auth, retry and logging are wired in a fixed, correct order.
 /// * [dio] is exposed so Retrofit services can share the same pipeline:
 ///   `UserService(apiClient.dio)`. Wrap those calls with [guard] to get the
@@ -54,12 +53,14 @@ final class ApiClientConfig {
 final class ApiClient {
   ApiClient({
     required this.config,
-    AppLogger logger = const NoopLogger(),
+    AppLogger? logger,
     this.errorMapper = const ApiErrorMapper(),
     List<Interceptor> extraInterceptors = const [],
     HttpClientAdapter? httpClientAdapter,
     AuthTokenProvider? tokenProvider,
-  }) : _logger = logger,
+    Future<bool> Function()? isOnline,
+  }) : _logger = logger ?? log,
+       _isOnline = isOnline,
        _extraInterceptors = extraInterceptors,
        dio = Dio(
          BaseOptions(
@@ -84,6 +85,7 @@ final class ApiClient {
   final Dio dio;
   final AppLogger _logger;
   final List<Interceptor> _extraInterceptors;
+  final Future<bool> Function()? _isOnline;
   AuthTokenProvider? _tokenProvider;
 
   /// Installs the auth provider after construction. Needed because the
@@ -100,15 +102,22 @@ final class ApiClient {
 
   void _rebuildInterceptors() {
     final provider = _tokenProvider;
+    final isOnline = _isOnline;
     dio.interceptors
       ..clear()
       ..addAll([
         // Order matters: auth decorates first, retry wraps transient errors,
         // custom interceptors next, logging last so it sees final headers.
+        // The offline guard runs first so nothing else does work for nothing.
+        if (isOnline != null) NetworkGuardInterceptor(isOnline: isOnline),
         if (provider != null)
           AuthInterceptor(tokenProvider: provider, dio: dio),
         if (config.maxRetries > 0)
-          RetryInterceptor(dio: dio, maxRetries: config.maxRetries),
+          RetryInterceptor(
+            dio: dio,
+            maxRetries: config.maxRetries,
+            parseBody: errorMapper.parseBody,
+          ),
         ..._extraInterceptors,
         if (config.enableLogging) LoggingInterceptor(logger: _logger),
       ]);
@@ -204,46 +213,57 @@ final class ApiClient {
     decoder,
   );
 
-  /// Multipart upload with progress (`sent`, `total` in bytes).
+  /// Multipart upload with progress (`sent`, `total` in bytes). [options]
+  /// (e.g. `apiOptions(requiresAuth: false)`) keep the multipart content type.
   Future<T> upload<T>(
     String path, {
     required FormData data,
+    Map<String, dynamic>? query,
     ResponseDecoder<T>? decoder,
+    Options? options,
     ProgressCallback? onSendProgress,
     CancelToken? cancelToken,
   }) => _send(
     () => dio.post<Object?>(
       path,
       data: data,
-      options: apiOptions(contentType: Headers.multipartFormDataContentType),
+      queryParameters: query,
+      options: (options ?? apiOptions()).copyWith(
+        contentType: Headers.multipartFormDataContentType,
+      ),
       onSendProgress: onSendProgress,
       cancelToken: cancelToken,
     ),
     decoder,
   );
 
-  /// Downloads [url] to [savePath].
+  /// Downloads [url] (a path on the API, or an absolute URL) to [savePath].
   Future<void> download(
     String url,
     String savePath, {
+    Map<String, dynamic>? query,
+    Options? options,
     ProgressCallback? onReceiveProgress,
     CancelToken? cancelToken,
   }) => guard(
     () => dio.download(
       url,
       savePath,
+      queryParameters: query,
+      options: options,
       onReceiveProgress: onReceiveProgress,
       cancelToken: cancelToken,
     ),
   );
 
-  /// Runs [body] and maps any thrown error to an [AppException].
+  /// Runs [body] and maps any thrown error to a [Failure], keeping the
+  /// original stack trace (crash reports group by it).
   /// Use around Retrofit-generated calls.
   Future<T> guard<T>(Future<T> Function() body) async {
     try {
       return await body();
     } catch (e, st) {
-      throw errorMapper.map(e, st);
+      Error.throwWithStackTrace(errorMapper.map(e, st), st);
     }
   }
 
@@ -257,63 +277,16 @@ final class ApiClient {
       return decoder != null ? decoder(data) : data as T;
     } catch (e, st) {
       _logger.e(
-        'Decode failed for ${response.requestOptions.uri}',
-        tag: 'http',
+        '[http] Decode failed for ${response.requestOptions.uri}',
         error: e,
         stackTrace: st,
       );
-      throw ParseException(
-        'Cannot decode ${response.requestOptions.path} into $T',
-        cause: e,
-        stackTrace: st,
+      // The backend no longer matches the model: a bug to fix, report it.
+      UnexpectedErrors.report(e, st);
+      Error.throwWithStackTrace(
+        ParseFailure('Cannot decode ${response.requestOptions.path} into $T'),
+        st,
       );
     }
   }
-}
-
-/// Decoder helpers for the common response shapes.
-abstract final class Decoders {
-  /// Body is a JSON object → model.
-  static ResponseDecoder<T> object<T>(FromJson<T> fromJson) =>
-      (data) => fromJson(data! as JsonMap);
-
-  /// Body is a JSON array → list of models.
-  static ResponseDecoder<List<T>> list<T>(FromJson<T> fromJson) =>
-      (data) => (data! as List<dynamic>)
-          .map((e) => fromJson(e as JsonMap))
-          .toList(growable: false);
-
-  /// Body is wrapped in an envelope, e.g. `{ "data": {...} }`.
-  static ResponseDecoder<T> enveloped<T>(
-    ResponseDecoder<T> inner, {
-    String key = 'data',
-  }) =>
-      (data) => inner((data! as JsonMap)[key]);
-
-  /// Paginated envelope:
-  /// `{ "data": [...], "meta": { "page": 1, "pageSize": 20, "total": 95 } }`.
-  /// Adjust key names to match the backend.
-  static ResponseDecoder<Paginated<T>> paginated<T>(
-    FromJson<T> fromJson, {
-    String itemsKey = 'data',
-    String metaKey = 'meta',
-    String pageKey = 'page',
-    String pageSizeKey = 'pageSize',
-    String totalKey = 'total',
-  }) => (data) {
-    final json = data! as JsonMap;
-    final meta = (json[metaKey] as JsonMap?) ?? const {};
-    final items = (json[itemsKey] as List<dynamic>)
-        .map((e) => fromJson(e as JsonMap))
-        .toList(growable: false);
-    return Paginated(
-      items: items,
-      page: (meta[pageKey] as num?)?.toInt() ?? 1,
-      pageSize: (meta[pageSizeKey] as num?)?.toInt() ?? items.length,
-      total: (meta[totalKey] as num?)?.toInt(),
-    );
-  };
-
-  /// Ignore the body (204 / fire-and-forget endpoints).
-  static void none(Object? _) {}
 }

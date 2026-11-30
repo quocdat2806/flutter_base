@@ -46,6 +46,9 @@ abstract class Paginated<T> with _$Paginated<T> {
     T Function(Object? json) fromJsonT,
   ) => _$PaginatedFromJson(json, fromJsonT);
 
+  /// From the API's `hasMore`, else [total], else whether this page was
+  /// full. Without `hasMore` / `total`, a last page that is exactly full costs
+  /// one extra (empty) request: the client cannot know it was the last.
   bool get hasMore =>
       knownHasMore ??
       (total != null ? page * pageSize < total! : items.length >= pageSize);
@@ -61,11 +64,15 @@ abstract class Paginated<T> with _$Paginated<T> {
   );
 
   /// Appends [next] to this page – for infinite scrolling.
+  ///
+  /// `hasMore` is decided by [next] alone and stored, because after merging
+  /// [items] holds every page: comparing its length with [pageSize] would
+  /// always say "more" and the list would never stop loading.
   Paginated<T> merge(Paginated<T> next) => Paginated(
     items: [...items, ...next.items],
     page: next.page,
     pageSize: next.pageSize,
     total: next.total ?? total,
-    knownHasMore: next.knownHasMore,
+    knownHasMore: next.hasMore,
   );
 }

@@ -1,6 +1,8 @@
 import 'package:core/core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'storage_helpers.dart';
+
 /// [StorageService] backed by `shared_preferences` (`SharedPreferencesAsync`).
 ///
 /// Not encrypted – never store tokens or PII here. An optional [namespace]

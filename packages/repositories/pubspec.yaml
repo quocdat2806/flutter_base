@@ -1,21 +1,29 @@
 name: repositories
-description: "Data layer: repository base, cache policies and domain repositories."
-version: 0.1.0
+description: "Shared domain of one backend: models, repositories and error codes used by several apps."
+version: 0.2.0
 publish_to: none
 resolution: workspace
 
 environment:
   sdk: ^3.10.0
 
+# Runtime dependencies must stay pure Dart: no Flutter SDK, no plugins.
 dependencies:
-  flutter:
-    sdk: flutter
   core:
   api_client:
-  storage:
+  auth:
+  dio:
+  fpdart:
+  freezed_annotation:
+  json_annotation:
+  utils:
 
 dev_dependencies:
+  # Tests only: `package:test` can't be resolved in this workspace
+  # (see packages/core/pubspec.yaml).
+  build_runner:
+  freezed:
+  json_serializable:
   flutter_test:
     sdk: flutter
-  flutter_lints:
-  shared_preferences_platform_interface:
+  lints:

@@ -25,7 +25,8 @@ extension ApiRequestOptionsX on RequestOptions {
   bool get forceRetry => extra[ApiExtra.forceRetry] as bool? ?? false;
 }
 
-/// Convenience to build per-request [Options].
+/// Convenience to build per-request [Options]. [extra] carries switches of
+/// app interceptors, e.g. `FacilityCodeInterceptor.extra(code)`.
 Options apiOptions({
   bool requiresAuth = true,
   bool forceRetry = false,
@@ -33,10 +34,15 @@ Options apiOptions({
   Duration? receiveTimeout,
   ResponseType? responseType,
   String? contentType,
+  Map<String, Object?> extra = const {},
 }) => Options(
   headers: headers,
   receiveTimeout: receiveTimeout,
   responseType: responseType,
   contentType: contentType,
-  extra: {ApiExtra.requiresAuth: requiresAuth, ApiExtra.forceRetry: forceRetry},
+  extra: {
+    ...extra,
+    ApiExtra.requiresAuth: requiresAuth,
+    ApiExtra.forceRetry: forceRetry,
+  },
 );

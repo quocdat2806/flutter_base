@@ -1,25 +1,17 @@
-// // packages/app_core/lib/src/di/injection.dart
+import 'package:core/core.dart';
 
-// class Injection {
-//   Injection._();
+import 'di.dart';
+import 'modules/di_module.dart';
 
-//   static Future<void> init(
-//     AppConfig config, {
-//     List<DIModule> appModules = const [],
-//   }) async {
-//     // Config
-//     getIt.registerSingleton<AppConfig>(config);
+abstract final class Injection {
+  /// Registers [config], then every module in order (order matters: later
+  /// modules read what earlier ones registered).
+  static Future<void> init(AppConfig config, List<DIModule> modules) async {
+    getIt.registerSingleton<AppConfig>(config);
+    for (final module in modules) {
+      await module.register(config);
+    }
+  }
 
-//     // Shared — thứ tự quan trọng
-//     await StorageModule().register(config);
-//     await NetworkModule().register(config);
-//     await RepoModule().register(config);
-
-//     // App-specific
-//     for (final module in appModules) {
-//       await module.register(config);
-//     }
-//   }
-
-//   static Future<void> reset() => getIt.reset();
-// }
+  static Future<void> reset() => getIt.reset();
+}

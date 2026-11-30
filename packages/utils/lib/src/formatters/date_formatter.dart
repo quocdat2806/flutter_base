@@ -2,52 +2,49 @@ import 'package:intl/intl.dart';
 
 import '../extensions/date_time_extensions.dart';
 
-/// Locale-aware date formatting. Call `initializeDateFormatting('vi')`
-/// (from `package:intl/date_symbol_data_local.dart`) once at app start
-/// before using a non-English [locale].
+/// Date formatting with numeric patterns. They need no locale data, so no
+/// `initializeDateFormatting` call is required and nothing can throw.
 abstract final class DateFormatter {
-  static const defaultLocale = 'vi';
+  static final _date = DateFormat('dd/MM/yyyy');
+  static final _time = DateFormat('HH:mm');
+  static final _dateTime = DateFormat('HH:mm dd/MM/yyyy');
+  static final _api = DateFormat('yyyy-MM-dd');
 
   /// `14/11/2026`.
-  static String date(DateTime d, {String locale = defaultLocale}) =>
-      DateFormat('dd/MM/yyyy', locale).format(d);
+  static String date(DateTime d) => _date.format(d);
 
   /// `14:05`.
-  static String time(DateTime d, {String locale = defaultLocale}) =>
-      DateFormat('HH:mm', locale).format(d);
+  static String time(DateTime d) => _time.format(d);
 
   /// `14:05 14/11/2026`.
-  static String dateTime(DateTime d, {String locale = defaultLocale}) =>
-      DateFormat('HH:mm dd/MM/yyyy', locale).format(d);
+  static String dateTime(DateTime d) => _dateTime.format(d);
 
   /// ISO-8601 date only (`2026-11-14`) for API payloads.
-  static String apiDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+  static String apiDate(DateTime d) => _api.format(d);
 
-  /// Human relative label used in chat / notifications.
-  ///
-  /// Labels are Vietnamese by default; override via [labels].
+  /// Human relative label for chat / notifications. Labels are Vietnamese
+  /// by default; pass [labels] for another language.
   static String relative(
     DateTime d, {
     DateTime? now,
     RelativeLabels labels = const RelativeLabels(),
-    String locale = defaultLocale,
   }) {
     final ref = now ?? DateTime.now();
     final diff = ref.difference(d);
-    if (diff.isNegative) return dateTime(d, locale: locale);
+    if (diff.isNegative) return dateTime(d);
     if (diff.inSeconds < 60) return labels.justNow;
     if (diff.inMinutes < 60) return labels.minutesAgo(diff.inMinutes);
     if (d.isSameDay(ref)) return labels.hoursAgo(diff.inHours);
     if (d.isSameDay(ref.subtract(const Duration(days: 1)))) {
-      return '${labels.yesterday} ${time(d, locale: locale)}';
+      return '${labels.yesterday} ${time(d)}';
     }
     if (diff.inDays < 7) return labels.daysAgo(diff.inDays);
-    return date(d, locale: locale);
+    return date(d);
   }
 }
 
 /// Strings used by [DateFormatter.relative].
-class RelativeLabels {
+final class RelativeLabels {
   const RelativeLabels({
     this.justNow = 'Vừa xong',
     this.yesterday = 'Hôm qua',

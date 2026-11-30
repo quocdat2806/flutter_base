@@ -3,6 +3,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'database_service.dart';
+import 'storage_helpers.dart';
 
 /// [DatabaseService] backed by `sqflite` (SQLite on Android / iOS / macOS).
 ///

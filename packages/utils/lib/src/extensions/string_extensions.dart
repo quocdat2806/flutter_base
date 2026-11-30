@@ -14,9 +14,12 @@ extension StringX on String {
   bool get isBlank => trim().isEmpty;
   bool get isNotBlank => !isBlank;
 
-  /// `"hello world"` → `"Hello world"`.
-  String get capitalized =>
-      isEmpty ? this : '${this[0].toUpperCase()}${substring(1)}';
+  /// `"hello world"` → `"Hello world"`. Safe for characters outside the
+  /// Basic Multilingual Plane (emoji).
+  String get capitalized => isEmpty
+      ? this
+      : String.fromCharCode(runes.first).toUpperCase() +
+            String.fromCharCodes(runes.skip(1));
 
   /// `"nguyễn văn a"` → `"Nguyễn Văn A"`.
   String get titleCase => split(RegExp(r'\s+'))
@@ -25,10 +28,12 @@ extension StringX on String {
       .join(' ');
 
   /// Strips Vietnamese diacritics: `"Đặng Thị Hà"` → `"Dang Thi Ha"`.
-  /// Use for accent-insensitive search and slugs.
+  /// Works on composed (NFC) and decomposed (NFD: letter + combining mark)
+  /// text. Use for accent-insensitive search and slugs.
   String get withoutDiacritics {
     final buffer = StringBuffer();
     for (final rune in runes) {
+      if (rune >= 0x0300 && rune <= 0x036F) continue; // combining mark
       final char = String.fromCharCode(rune);
       buffer.write(_vnMap[char] ?? char);
     }
@@ -57,9 +62,11 @@ extension StringX on String {
       ? this
       : '${mask * (length - visible)}${substring(length - visible)}';
 
-  /// Truncates with an ellipsis when longer than [maxLength].
-  String ellipsis(int maxLength) =>
-      length <= maxLength ? this : '${substring(0, maxLength).trimRight()}…';
+  /// Truncates to [maxLength] characters (runes, so an emoji is never split)
+  /// and adds an ellipsis.
+  String ellipsis(int maxLength) => runes.length <= maxLength
+      ? this
+      : '${String.fromCharCodes(runes.take(maxLength)).trimRight()}…';
 }
 
 extension NullableStringX on String? {

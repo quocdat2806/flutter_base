@@ -80,4 +80,93 @@ void main() {
     );
     expect(calls, 3);
   });
+
+  group('added coverage', () {
+    test('withoutDiacritics handles decomposed (NFD) text', () {
+      expect('Hà Nội'.withoutDiacritics, 'Ha Noi');
+      expect('Hà Nội'.containsIgnoringAccents('ha noi'), isTrue);
+    });
+
+    test('capitalized / ellipsis never split an emoji', () {
+      expect('😀 vui'.ellipsis(1), '😀…');
+      expect('éa'.capitalized, 'Éa');
+      expect(''.capitalized, '');
+      expect('Một đoạn rất dài'.ellipsis(8), 'Một đoạn…');
+    });
+
+    test('DateFormatter works without locale initialization', () {
+      final d = DateTime(2026, 11, 14, 14, 5);
+      expect(DateFormatter.date(d), '14/11/2026');
+      expect(DateFormatter.time(d), '14:05');
+      expect(DateFormatter.dateTime(d), '14:05 14/11/2026');
+      expect(DateFormatter.apiDate(d), '2026-11-14');
+    });
+
+    test('DateFormatter.relative', () {
+      final now = DateTime(2026, 11, 14, 12);
+      String rel(Duration ago) =>
+          DateFormatter.relative(now.subtract(ago), now: now);
+      expect(rel(const Duration(seconds: 10)), 'Vừa xong');
+      expect(rel(const Duration(minutes: 5)), '5 phút trước');
+      expect(rel(const Duration(hours: 2)), '2 giờ trước');
+      expect(rel(const Duration(hours: 20)), 'Hôm qua 16:00');
+      expect(rel(const Duration(days: 3)), '3 ngày trước');
+      expect(rel(const Duration(days: 30)), '15/10/2026');
+      expect(
+        DateFormatter.relative(
+          now.subtract(const Duration(seconds: 1)),
+          now: now,
+          labels: const RelativeLabels(justNow: 'Just now'),
+        ),
+        'Just now',
+      );
+    });
+
+    test('daysUntil, distinctBy, withoutNulls', () {
+      expect(DateTime(2026, 3, 28, 23).daysUntil(DateTime(2026, 3, 30, 1)), 2);
+      expect([1, 2, 1, 3].distinctBy((e) => e), [1, 2, 3]);
+      expect({'a': 1, 'b': null}.withoutNulls, {'a': 1});
+    });
+
+    test('CurrencyFormatter plain / compact', () {
+      expect(CurrencyFormatter.plain(150000), '150.000');
+      expect(CurrencyFormatter.compact(1500000), isNotEmpty);
+      expect(CurrencyFormatter.parse('abc'), isNull);
+    });
+
+    test('vnNationalId, match, length validators', () {
+      expect(Validators.vnNationalId()('001234567890'), isNull);
+      expect(Validators.vnNationalId()('123456789'), isNull);
+      expect(Validators.vnNationalId()('12345'), isNotNull);
+      var pass = 'a';
+      final confirm = Validators.match(() => pass);
+      expect(confirm('a'), isNull);
+      pass = 'b';
+      expect(confirm('a'), isNotNull);
+      expect(Validators.minLength(2)('a'), isNotNull);
+      expect(Validators.maxLength(2)('abc'), isNotNull);
+    });
+
+    test('Debouncer runs only the last call', () async {
+      final d = Debouncer(duration: const Duration(milliseconds: 20));
+      final calls = <int>[];
+      d
+        ..run(() => calls.add(1))
+        ..run(() => calls.add(2));
+      expect(d.isPending, isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(calls, [2]);
+      d.dispose();
+    });
+
+    test('Throttler drops calls inside the window', () async {
+      final t = Throttler(duration: const Duration(milliseconds: 30));
+      var n = 0;
+      expect(t.run(() => n++), isTrue);
+      expect(t.run(() => n++), isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(t.run(() => n++), isTrue);
+      expect(n, 2);
+    });
+  });
 }

@@ -1,174 +1,305 @@
 import 'package:flutter/material.dart';
 
 import '../tokens/app_colors.dart';
-import '../tokens/app_radius.dart';
-import '../tokens/app_spacing.dart';
-import '../tokens/app_typography.dart';
-import 'dark_theme.dart';
-import 'light_theme.dart';
+import '../tokens/design/app_tokens.dart';
 
-/// Entry point for app themes.
+/// Material theme built from the design tokens ([AppTokens]).
 ///
 /// ```dart
-/// MaterialApp(
-///   theme: AppTheme.light(),
-///   darkTheme: AppTheme.dark(),
-/// )
+/// MaterialApp(theme: AppTheme.light(), darkTheme: AppTheme.dark())
 /// ```
+///
+/// Widgets read tokens with `context.tokens` (colors, spacing, radius, text,
+/// shadows) or Material roles with `context.colors` / `context.textTheme`.
 abstract final class AppTheme {
-  static ThemeData light({
-    Color seedColor = AppColors.seed,
-    String? fontFamily,
-  }) => buildLightTheme(seedColor: seedColor, fontFamily: fontFamily);
+  /// Fixed logical pixels, independent of device width. Both platforms get 48.
+  static const double minTouchTarget = 48;
 
-  static ThemeData dark({
-    Color seedColor = AppColors.seed,
-    String? fontFamily,
-  }) => buildDarkTheme(seedColor: seedColor, fontFamily: fontFamily);
+  static ThemeData light() => build(Brightness.light);
+  static ThemeData dark() => build(Brightness.dark);
 
-  /// Shared builder: applies Material 3 component defaults on top of [scheme].
-  static ThemeData build(ColorScheme scheme, {String? fontFamily}) {
-    final textTheme = AppTypography.textTheme(fontFamily: fontFamily)
-        .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
-
-    const buttonShape = StadiumBorder();
-    const buttonPadding = EdgeInsets.symmetric(horizontal: AppSpacing.xl);
-    const buttonMinSize = Size(64, 40);
-
-    OutlineInputBorder border(Color color, [double width = 1]) =>
+  static ThemeData build(Brightness brightness) {
+    final t = brightness == Brightness.dark ? AppTokens.dark : AppTokens.light;
+    final c = t.color;
+    final text = t.text;
+    final inverse = brightness == Brightness.dark
+        ? AppTokens.light.color
+        : AppTokens.dark.color;
+    final scheme = ColorScheme(
+      brightness: brightness,
+      primary: c.interactivePrimary,
+      onPrimary: c.textOnColor,
+      primaryContainer: c.interactivePrimaryTonalBg,
+      onPrimaryContainer: c.textBrand,
+      secondary: c.interactiveNeutralFilled,
+      onSecondary: c.textOnColor,
+      secondaryContainer: c.interactiveNeutralTonalBg,
+      onSecondaryContainer: c.textPrimary,
+      tertiary: c.feedbackWarningStrong,
+      onTertiary: c.textOnWarning,
+      tertiaryContainer: c.feedbackWarningSubtle,
+      onTertiaryContainer: c.feedbackWarningTitle,
+      error: c.interactiveDanger,
+      onError: c.textOnColor,
+      errorContainer: c.feedbackDangerSubtle,
+      onErrorContainer: c.feedbackDangerTitle,
+      surface: c.surfaceDefault,
+      onSurface: c.textPrimary,
+      surfaceDim: c.surfaceDim,
+      surfaceBright: c.surfaceDefault,
+      surfaceContainerLowest: c.surfaceDefault,
+      surfaceContainerLow: c.surfaceContainerLow,
+      surfaceContainer: c.surfaceContainer,
+      surfaceContainerHigh: c.surfaceContainerHigh,
+      surfaceContainerHighest: c.surfaceContainerHighest,
+      onSurfaceVariant: c.textSecondary,
+      outline: c.borderStrong,
+      outlineVariant: c.borderSubtle,
+      shadow: c.surfaceScrim,
+      scrim: c.surfaceScrim,
+      inverseSurface: inverse.surfaceDefault,
+      onInverseSurface: inverse.textPrimary,
+      inversePrimary: inverse.interactivePrimary,
+      surfaceTint: Colors.transparent,
+    );
+    OutlineInputBorder inputBorder(Color color, {double width = 1}) =>
         OutlineInputBorder(
-          borderRadius: AppRadius.xsAll,
+          borderRadius: BorderRadius.circular(t.radius.md),
           borderSide: BorderSide(color: color, width: width),
         );
 
     return ThemeData(
       useMaterial3: true,
+      brightness: brightness,
       colorScheme: scheme,
-      brightness: scheme.brightness,
-      fontFamily: fontFamily,
-      textTheme: textTheme,
-      scaffoldBackgroundColor: scheme.surface,
-      visualDensity: VisualDensity.standard,
-      extensions: [AppSemanticColors.fromBrightness(scheme.brightness)],
-      appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
-        surfaceTintColor: scheme.surfaceTint,
-        elevation: 0,
-        scrolledUnderElevation: 3,
-        titleTextStyle: textTheme.titleLarge,
+      fontFamily: TokenTypography.fontFamily,
+      extensions: [t, AppSemanticColors.fromBrightness(brightness)],
+      textTheme: text.material.apply(
+        bodyColor: c.textPrimary,
+        displayColor: c.textPrimary,
       ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          shape: buttonShape,
-          padding: buttonPadding,
-          minimumSize: buttonMinSize,
-          textStyle: textTheme.labelLarge,
-        ),
+      scaffoldBackgroundColor: c.bgDefault,
+      disabledColor: c.textDisabled,
+      dividerColor: c.borderSubtle,
+      focusColor: c.accentPrimary.withValues(alpha: 0.12),
+      iconTheme: IconThemeData(color: c.iconPrimary),
+      visualDensity: VisualDensity.standard,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      appBarTheme: AppBarThemeData(
+        backgroundColor: c.surfaceDefault,
+        foregroundColor: c.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: text.title.copyWith(color: c.textPrimary),
+        iconTheme: IconThemeData(color: c.iconPrimary),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          shape: buttonShape,
-          padding: buttonPadding,
-          minimumSize: buttonMinSize,
-          textStyle: textTheme.labelLarge,
-        ),
+        style: _buttonStyle(t, _ButtonKind.filled),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: _buttonStyle(t, _ButtonKind.filled),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          shape: buttonShape,
-          padding: buttonPadding,
-          minimumSize: buttonMinSize,
-          textStyle: textTheme.labelLarge,
-        ),
+        style: _buttonStyle(t, _ButtonKind.outlined),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          shape: buttonShape,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          minimumSize: buttonMinSize,
-          textStyle: textTheme.labelLarge,
-        ),
+        style: _buttonStyle(t, _ButtonKind.ghost),
       ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: false,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.lg,
-        ),
-        border: border(scheme.outline),
-        enabledBorder: border(scheme.outline),
-        focusedBorder: border(scheme.primary, 2),
-        errorBorder: border(scheme.error),
-        focusedErrorBorder: border(scheme.error, 2),
-        disabledBorder: border(scheme.onSurface.withValues(alpha: 0.12)),
-      ),
-      cardTheme: CardThemeData(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
-      ),
-      chipTheme: const ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.smAll),
-      ),
-      dialogTheme: DialogThemeData(
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.xlAll),
-        backgroundColor: scheme.surfaceContainerHigh,
-        titleTextStyle: textTheme.headlineSmall,
-        contentTextStyle: textTheme.bodyMedium?.copyWith(
-          color: scheme.onSurfaceVariant,
-        ),
-      ),
-      bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
-        showDragHandle: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadius.extraLarge),
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(
+            Size.square(minTouchTarget),
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? c.iconDisabled
+                : c.iconPrimary,
           ),
         ),
       ),
+      inputDecorationTheme: InputDecorationThemeData(
+        filled: true,
+        fillColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? c.inputBgDisabled
+              : c.inputBg,
+        ),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: t.space(75),
+          vertical: t.space(75),
+        ),
+        labelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => text.label.copyWith(
+            color: states.contains(WidgetState.disabled)
+                ? c.inputTextDisabled
+                : c.inputLabel,
+          ),
+        ),
+        hintStyle: WidgetStateTextStyle.resolveWith(
+          (states) => text.bodySmall.copyWith(
+            color: states.contains(WidgetState.disabled)
+                ? c.inputTextDisabled
+                : c.inputPlaceholder,
+          ),
+        ),
+        helperStyle: text.caption.copyWith(color: c.textSecondary),
+        errorStyle: text.caption.copyWith(color: c.inputHelperError),
+        prefixIconColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? c.iconDisabled
+              : c.inputIcon,
+        ),
+        suffixIconColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? c.iconDisabled
+              : c.inputIcon,
+        ),
+        border: inputBorder(c.inputBorderDefault),
+        enabledBorder: inputBorder(c.inputBorderDefault),
+        focusedBorder: inputBorder(c.inputBorderFocus, width: 2),
+        errorBorder: inputBorder(c.inputBorderError),
+        focusedErrorBorder: inputBorder(c.inputBorderError, width: 2),
+        disabledBorder: inputBorder(c.inputBorderDisabled),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: c.dialogBodyBg,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: text.title.copyWith(color: c.dialogTitle),
+        contentTextStyle: text.bodySmall.copyWith(color: c.textSecondary),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radius.xl),
+          side: BorderSide(color: c.dialogBorder),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.surfaceOverlay,
+        modalBackgroundColor: c.surfaceOverlay,
+        surfaceTintColor: Colors.transparent,
+        // Có `constraints` thì sheet nằm trong `Align` (rộng lỏng) ⇒ nội dung ngắn làm sheet co lại; ép full width.
+        constraints: const BoxConstraints(minWidth: double.infinity),
+      ),
       snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: scheme.inverseSurface,
-        contentTextStyle: textTheme.bodyMedium?.copyWith(
-          color: scheme.onInverseSurface,
+        backgroundColor: c.toastBgBrand,
+        contentTextStyle: text.bodySmall.copyWith(color: c.toastText),
+        actionTextColor: c.toastText,
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: c.tabTextActive,
+        unselectedLabelColor: c.tabTextDefault,
+        // Figma Tabs-Row: Body-Emphasis 14/21 Medium cho cả tab đang chọn và chưa chọn.
+        labelStyle: text.bodySmallEmphasis,
+        unselectedLabelStyle: text.bodySmallEmphasis,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicatorColor: c.tabUnderlineIndicatorActive,
+        dividerColor: c.tabUnderlineBorderBottom,
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: c.datepickerSurface,
+        surfaceTintColor: Colors.transparent,
+        // Pair the header text with its surface instead of Material 2's
+        // default primary background, which makes dark text hard to read.
+        headerBackgroundColor: c.datepickerSurface,
+        headerForegroundColor: c.datepickerHeaderText,
+        dayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return c.datepickerTextOnAccent;
+          }
+          if (states.contains(WidgetState.disabled)) {
+            return c.datepickerTextTertiary;
+          }
+          return c.datepickerTextDefault;
+        }),
+        dayBackgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? c.datepickerAccent
+              : Colors.transparent,
         ),
-        actionTextColor: scheme.inversePrimary,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.xsAll),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surfaceContainer,
-        indicatorColor: scheme.secondaryContainer,
-        labelTextStyle: WidgetStatePropertyAll(textTheme.labelMedium),
-      ),
-      navigationDrawerTheme: NavigationDrawerThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
-        indicatorColor: scheme.secondaryContainer,
-      ),
-      listTileTheme: ListTileThemeData(
-        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        iconColor: scheme.onSurfaceVariant,
-        titleTextStyle: textTheme.bodyLarge,
-        subtitleTextStyle: textTheme.bodyMedium?.copyWith(
-          color: scheme.onSurfaceVariant,
+        todayForegroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? c.datepickerTextOnAccent
+              : c.datepickerAccent,
         ),
-      ),
-      dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant,
-        thickness: 1,
-        space: 1,
-      ),
-      searchBarTheme: SearchBarThemeData(
-        elevation: const WidgetStatePropertyAll(0),
-        backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
-        padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        todayBackgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? c.datepickerAccent
+              : Colors.transparent,
         ),
+        todayBorder: BorderSide(color: c.datepickerAccent),
       ),
     );
   }
+
+  static ButtonStyle _buttonStyle(AppTokens t, _ButtonKind kind) {
+    final c = t.color;
+    Color background(Set<WidgetState> states) {
+      if (states.contains(WidgetState.disabled)) {
+        return switch (kind) {
+          _ButtonKind.filled => c.buttonPrimaryFilledBgDisabled,
+          _ButtonKind.outlined => c.buttonOutlinedBgDisabled,
+          _ButtonKind.ghost => Colors.transparent,
+        };
+      }
+      final pressed = states.contains(WidgetState.pressed);
+      return switch (kind) {
+        _ButtonKind.filled =>
+          pressed ? c.buttonPrimaryFilledBgActive : c.buttonPrimaryFilledBg,
+        _ButtonKind.outlined =>
+          pressed ? c.buttonPrimaryOutlinedBgActive : c.buttonPrimaryOutlinedBg,
+        _ButtonKind.ghost =>
+          pressed ? c.buttonPrimaryGhostBgActive : Colors.transparent,
+      };
+    }
+
+    Color foreground(Set<WidgetState> states) {
+      if (states.contains(WidgetState.disabled)) {
+        return switch (kind) {
+          _ButtonKind.filled => c.buttonPrimaryFilledTextDisabled,
+          _ButtonKind.outlined => c.buttonOutlinedTextDisabled,
+          _ButtonKind.ghost => c.buttonGhostTextDisabled,
+        };
+      }
+      return switch (kind) {
+        _ButtonKind.filled => c.buttonPrimaryFilledText,
+        _ButtonKind.outlined => c.buttonPrimaryOutlinedText,
+        _ButtonKind.ghost => c.buttonPrimaryGhostText,
+      };
+    }
+
+    return ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size.square(minTouchTarget)),
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: t.space.md, vertical: t.space(75)),
+      ),
+      textStyle: WidgetStatePropertyAll(t.text.bodyEmphasis),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radius.lg),
+        ),
+      ),
+      backgroundColor: WidgetStateProperty.resolveWith(background),
+      foregroundColor: WidgetStateProperty.resolveWith(foreground),
+      elevation: const WidgetStatePropertyAll(0),
+      // Pressed backgrounds already represent the Figma state. Preserve the
+      // default focus/hover overlay for keyboard and pointer users.
+      overlayColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.pressed) ? Colors.transparent : null,
+      ),
+      side: kind == _ButtonKind.outlined
+          ? WidgetStateProperty.resolveWith(
+              (states) => BorderSide(
+                color: states.contains(WidgetState.disabled)
+                    ? c.buttonOutlinedBorderDisabled
+                    : c.buttonPrimaryOutlinedBorder,
+              ),
+            )
+          : null,
+      visualDensity: VisualDensity.standard,
+      tapTargetSize: MaterialTapTargetSize.padded,
+    );
+  }
 }
+
+enum _ButtonKind { filled, outlined, ghost }
 
 /// Shortcuts for reading theme values inside widgets.
 extension AppThemeContext on BuildContext {

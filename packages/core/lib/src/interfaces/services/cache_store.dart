@@ -17,9 +17,8 @@ final class CacheRecord {
 
 /// Storage backend for the JSON cache used by repositories.
 ///
-/// Implemented by `SqfliteCacheStore` (mobile / desktop) and
-/// `MemoryCacheStore` (web, tests). Freshness (`ttl`) is decided by the
-/// caller; the store only enforces the hard [CacheRecord.expiresAt].
+/// Implemented by `MemoryCacheStore` (storage). Freshness (`ttl`) is decided
+/// by the caller; the store only enforces the hard [CacheRecord.expiresAt].
 /// Backend failures surface as `CacheFailure`.
 abstract interface class CacheStore {
   /// Returns `null` when [key] is missing or past its `expiresAt`.

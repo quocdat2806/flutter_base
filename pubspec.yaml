@@ -9,8 +9,9 @@ workspace:
   - apps/customer_support
   - apps/patient
   - ui_kit/widgetbook
-  - packages/analytics
+  - packages/telemetry
   - packages/app_core
+  - packages/booking_ui
   - packages/api_client
   - packages/auth
   - packages/repositories
@@ -53,6 +54,7 @@ dependencies:
   google_fonts: ^9.0.0
   webview_flutter: ^4.14.1
   flutter_bloc: ^9.1.1
+  reactive_forms: ^18.2.2
   widgetbook: ^3.25.0
   sentry_flutter: ^10.4.0
   logger: ^2.8.0

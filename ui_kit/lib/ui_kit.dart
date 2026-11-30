@@ -1,12 +1,13 @@
-/// Vietlife design system built on Material 3.
+/// Design system built on Material 3 and design tokens exported from Figma.
 ///
 /// Wrap the app with `AppTheme.light()` / `AppTheme.dark()` and use the
-/// `App*` components. Read theme values via `context.colors`,
-/// `context.textTheme`, `context.semanticColors`.
+/// `App*` components. Read design tokens via `context.tokens`, Material
+/// roles via `context.colors`, `context.textTheme`, `context.semanticColors`.
 library;
 
 // Tokens
 export 'src/tokens/app_colors.dart';
+export 'src/tokens/design/app_tokens.dart';
 export 'src/tokens/app_motion.dart';
 export 'src/tokens/app_radius.dart';
 export 'src/tokens/app_shadows.dart';
@@ -15,8 +16,6 @@ export 'src/tokens/app_typography.dart';
 
 // Theme
 export 'src/theme/app_theme.dart';
-export 'src/theme/dark_theme.dart';
-export 'src/theme/light_theme.dart';
 
 // Atoms
 export 'src/atoms/app_avatar.dart';
@@ -24,6 +23,7 @@ export 'src/atoms/app_badge.dart';
 export 'src/atoms/app_button.dart';
 export 'src/atoms/app_checkbox.dart';
 export 'src/atoms/app_divider.dart';
+export 'src/atoms/app_field_label.dart';
 export 'src/atoms/app_icon.dart';
 export 'src/atoms/app_image.dart';
 export 'src/atoms/app_loading.dart';

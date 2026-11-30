@@ -1,0 +1,19 @@
+name: telemetry
+description: "Vendor-free analytics and crash reporting: apps plug in Firebase, Sentry... adapters."
+version: 0.2.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.10.0
+
+# Runtime dependencies must stay pure Dart: no Flutter SDK, no vendor SDKs.
+dependencies:
+  core:
+
+dev_dependencies:
+  # Tests only: `package:test` can't be resolved in this workspace
+  # (see packages/core/pubspec.yaml).
+  flutter_test:
+    sdk: flutter
+  lints:

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:api_client/api_client.dart';
 import 'package:core/core.dart';
+import 'package:fpdart/fpdart.dart';
 
 import 'data/auth_api.dart';
 import 'data/token_storage.dart';
@@ -25,17 +26,17 @@ import 'models/credentials.dart';
 /// ```
 ///
 /// Use [status] to drive `go_router`'s `refreshListenable` / redirect or an
-/// `AuthBloc`.
+/// `SessionBloc`.
 final class AuthManager implements AuthTokenProvider {
   AuthManager({
     required AuthApi api,
     required TokenStorage storage,
-    AppLogger logger = const NoopLogger(),
+    AppLogger? logger,
     this.refreshLeeway = const Duration(seconds: 30),
     this.logoutTimeout = const Duration(seconds: 5),
   }) : _api = api,
        _storage = storage,
-       _logger = logger;
+       _logger = logger ?? log;
 
   final AuthApi _api;
   final TokenStorage _storage;
@@ -47,8 +48,6 @@ final class AuthManager implements AuthTokenProvider {
   /// Upper bound for the best-effort server-side logout.
   final Duration logoutTimeout;
 
-  static const _tag = 'auth';
-
   final _controller = StreamController<AuthStatus>.broadcast();
   AuthStatus _status = const AuthUnknown();
   AuthTokens? _tokens;
@@ -58,18 +57,29 @@ final class AuthManager implements AuthTokenProvider {
   // ----------------------------------------------------------------- state --
 
   AuthStatus get currentStatus => _status;
+
+  /// Profile JSON returned with the last login / refresh (see
+  /// [AuthTokens.user]); `null` when signed out or not provided.
+  JsonMap? get user => _tokens?.user;
   bool get isAuthenticated => _status is Authenticated;
 
-  /// Emits the current status immediately, then every change.
-  Stream<AuthStatus> get status async* {
-    yield _status;
-    yield* _controller.stream;
-  }
+  /// Emits the current status immediately, then every change. Subscribes
+  /// synchronously, so no change between `listen` and the first event is
+  /// lost.
+  Stream<AuthStatus> get status => Stream.multi((out) {
+    out.add(_status);
+    final sub = _controller.stream.listen(
+      out.add,
+      onError: out.addError,
+      onDone: out.close,
+    );
+    out.onCancel = sub.cancel;
+  });
 
   void _emit(AuthStatus next) {
     if (next == _status) return;
     _status = next;
-    _logger.i('status → $next', tag: _tag);
+    _logger.i('[auth] status → $next');
     if (!_controller.isClosed) _controller.add(next);
   }
 
@@ -79,14 +89,16 @@ final class AuthManager implements AuthTokenProvider {
   Future<AuthStatus> restoreSession() async {
     try {
       _tokens = await _storage.read();
-    } on AppException catch (e) {
-      _logger.w('restore failed', tag: _tag, error: e);
+    } on Failure catch (e) {
+      _logger.w('[auth] restore failed: $e');
       _tokens = null;
     }
     final tokens = _tokens;
     if (tokens == null) {
       _emit(const Unauthenticated());
     } else if (tokens.isExpired(leeway: Duration.zero) && !tokens.canRefresh) {
+      // Access token dead and refresh token missing or past its expiry:
+      // sign out now instead of opening the app and failing on first call.
       await _clear(SignedOutReason.sessionExpired);
     } else {
       // Expired-but-refreshable tokens are refreshed lazily on first request
@@ -96,22 +108,31 @@ final class AuthManager implements AuthTokenProvider {
     return _status;
   }
 
-  Future<Result<OtpChallenge>> requestOtp(String phone) =>
-      Result.guard(() => _api.requestOtp(phone));
+  /// Sends a one-time password. `Left(BusinessFailure)` when the [AuthApi]
+  /// has no OTP support (not an [OtpAuthApi]).
+  AsyncResult<OtpChallenge> requestOtp(String phone) => switch (_api) {
+    final OtpAuthApi api => _guard(() => api.requestOtp(phone)),
+    _ => Future.value(
+      const Left(BusinessFailure('OTP sign-in is not supported')),
+    ),
+  };
 
-  Future<VoidResult> login(LoginCredentials credentials) =>
-      Result.guard(() async {
-        final tokens = await _api.login(credentials);
-        await _setTokens(tokens);
-      });
+  /// Signs in. The tokens are persisted **before** the session starts: if
+  /// secure storage fails, this returns `Left` and nothing changes.
+  AsyncResult<void> login(LoginCredentials credentials) => _guard(() async {
+    await _startSession(await _api.login(credentials));
+  });
 
   /// For flows that obtain tokens elsewhere (social login, sign-up, deep
   /// link magic link…).
-  Future<VoidResult> signInWithTokens(AuthTokens tokens) =>
-      Result.guard(() => _setTokens(tokens));
+  AsyncResult<void> signInWithTokens(AuthTokens tokens) =>
+      _guard(() => _startSession(tokens));
 
   /// Revokes server-side (best effort, bounded by [logoutTimeout]) and
   /// always clears the local session.
+  ///
+  /// The server call carries the access token, so an almost-expired token
+  /// is refreshed first; acceptable for a rare action.
   Future<void> logout() async {
     if (_loggingOut) return;
     _loggingOut = true;
@@ -121,7 +142,7 @@ final class AuthManager implements AuthTokenProvider {
         await _api.logout(refreshToken: refresh).timeout(logoutTimeout);
       }
     } catch (e) {
-      _logger.w('server logout failed (ignored)', tag: _tag, error: e);
+      _logger.w('[auth] server logout failed (ignored): $e');
     } finally {
       await _clear(SignedOutReason.userInitiated);
       _loggingOut = false;
@@ -141,9 +162,9 @@ final class AuthManager implements AuthTokenProvider {
     if (tokens.isExpired(leeway: refreshLeeway) && tokens.canRefresh) {
       try {
         await refreshToken();
-      } on AppException catch (e) {
+      } on Failure catch (e) {
         // Transient failure: send the old token; the 401 path will retry.
-        _logger.w('proactive refresh failed', tag: _tag, error: e);
+        _logger.w('[auth] proactive refresh failed: $e');
       }
     }
     return _tokens?.accessToken;
@@ -152,7 +173,7 @@ final class AuthManager implements AuthTokenProvider {
   /// Single-flight refresh.
   ///
   /// Returns `false` when the server rejected the refresh token (session is
-  /// dead). Throws the [AppException] on transient errors (offline,
+  /// dead). Throws the [Failure] on transient errors (offline,
   /// timeout, 5xx) so the user is **not** logged out by a flaky network.
   @override
   Future<bool> refreshToken() {
@@ -173,19 +194,28 @@ final class AuthManager implements AuthTokenProvider {
     try {
       final fresh = await _api.refresh(refresh);
       final current = _tokens;
-      // User logged out while the refresh was in flight.
-      if (current == null) return false;
-      await _setTokens(current.mergeWith(fresh));
-      _logger.d('token refreshed', tag: _tag);
+      // User logged out (or is logging out) while the refresh was in flight.
+      if (current == null || _loggingOut) return false;
+      _tokens = current.mergeWith(fresh);
+      // The server already rotated the tokens: keep them in memory even if
+      // saving fails (the next launch then asks to sign in again).
+      try {
+        await _storage.save(_tokens!);
+      } catch (e, st) {
+        _logger.e(
+          '[auth] cannot persist refreshed tokens',
+          error: e,
+          stackTrace: st,
+        );
+      }
+      _logger.d('[auth] token refreshed');
       return true;
-    } on UnauthorizedException {
+    } on UnauthorizedFailure {
       return false;
-    } on ForbiddenException {
+    } on ValidationFailure {
       return false;
-    } on ValidationException {
-      return false;
-    } on ServerException catch (e) {
-      if (e.statusCode == 400) return false;
+    } on ServerFailure catch (e) {
+      if (e.statusCode == 400 || e.statusCode == 403) return false;
       rethrow;
     }
   }
@@ -198,9 +228,9 @@ final class AuthManager implements AuthTokenProvider {
 
   // --------------------------------------------------------------- private --
 
-  Future<void> _setTokens(AuthTokens tokens) async {
-    _tokens = tokens;
+  Future<void> _startSession(AuthTokens tokens) async {
     await _storage.save(tokens);
+    _tokens = tokens;
     _emit(const Authenticated());
   }
 
@@ -208,9 +238,20 @@ final class AuthManager implements AuthTokenProvider {
     _tokens = null;
     try {
       await _storage.clear();
-    } on AppException catch (e) {
-      _logger.e('failed to clear tokens', tag: _tag, error: e);
+    } on Failure catch (e) {
+      _logger.e('[auth] failed to clear tokens', error: e);
     }
     _emit(Unauthenticated(reason));
   }
+
+  /// Runs [body], returning thrown errors as `Left` instead of throwing.
+  /// A non-[Failure] error is a bug: it is reported to [UnexpectedErrors]
+  /// with its stack trace (failures created elsewhere, e.g. a
+  /// `ParseFailure` from `ApiClient`, were reported where they were made).
+  AsyncResult<T> _guard<T>(Future<T> Function() body) =>
+      TaskEither<Failure, T>.tryCatch(body, (e, st) {
+        if (e is Failure) return e;
+        UnexpectedErrors.report(e, st);
+        return UnknownFailure('$e');
+      }).run();
 }

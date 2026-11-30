@@ -36,17 +36,47 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons:
+  # Internal packages — Melos tự link, không cần path thủ công
+  freezed_annotation:
+  json_annotation:
+  go_router:
+  retrofit:
+  dio:
+  intl:
+  path_provider:
+  url_launcher:
+  shared_preferences:
+  flutter_svg:
+  crypto:
+  uuid:
+  image_picker:
+  flutter_secure_storage:
+  permission_handler:
+  connectivity_plus:
+  google_fonts:
+  webview_flutter:
+  flutter_bloc:
+  # Workspace packages
+  api_client:
+  app_core:
+  auth:
+  core:
+  repositories:
+  ui_kit:
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
+  build_runner:
+  freezed:
+  json_serializable:
+  retrofit_generator:
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
   # activated in the `analysis_options.yaml` file located at the root of your
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
-  flutter_lints: ^6.0.0
+  flutter_lints:
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

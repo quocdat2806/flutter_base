@@ -27,20 +27,20 @@ $AppConfigCopyWith<AppConfig> get copyWith => _$AppConfigCopyWithImpl<AppConfig>
 @override
 bool operator ==(Object other) {
   final _this = this as AppConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppConfig&&(identical(other.flavor, _this.flavor) || other.flavor == _this.flavor)&&(identical(other.apiBaseUrl, _this.apiBaseUrl) || other.apiBaseUrl == _this.apiBaseUrl)&&(identical(other.appName, _this.appName) || other.appName == _this.appName)&&(identical(other.connectTimeout, _this.connectTimeout) || other.connectTimeout == _this.connectTimeout)&&(identical(other.receiveTimeout, _this.receiveTimeout) || other.receiveTimeout == _this.receiveTimeout)&&(identical(other.enableNetworkLogs, _this.enableNetworkLogs) || other.enableNetworkLogs == _this.enableNetworkLogs)&&(identical(other.enableAnalytics, _this.enableAnalytics) || other.enableAnalytics == _this.enableAnalytics));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppConfig&&(identical(other.flavor, _this.flavor) || other.flavor == _this.flavor)&&(identical(other.apiBaseUrl, _this.apiBaseUrl) || other.apiBaseUrl == _this.apiBaseUrl)&&(identical(other.connectTimeout, _this.connectTimeout) || other.connectTimeout == _this.connectTimeout)&&(identical(other.receiveTimeout, _this.receiveTimeout) || other.receiveTimeout == _this.receiveTimeout)&&(identical(other.enableNetworkLogs, _this.enableNetworkLogs) || other.enableNetworkLogs == _this.enableNetworkLogs));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AppConfig;
-  return Object.hash(runtimeType,_this.flavor,_this.apiBaseUrl,_this.appName,_this.connectTimeout,_this.receiveTimeout,_this.enableNetworkLogs,_this.enableAnalytics);
+  return Object.hash(runtimeType,_this.flavor,_this.apiBaseUrl,_this.connectTimeout,_this.receiveTimeout,_this.enableNetworkLogs);
 }
 
 @override
 String toString() {
   final _this = this as AppConfig;
-  return 'AppConfig(flavor: ${_this.flavor}, apiBaseUrl: ${_this.apiBaseUrl}, appName: ${_this.appName}, connectTimeout: ${_this.connectTimeout}, receiveTimeout: ${_this.receiveTimeout}, enableNetworkLogs: ${_this.enableNetworkLogs}, enableAnalytics: ${_this.enableAnalytics})';
+  return 'AppConfig(flavor: ${_this.flavor}, apiBaseUrl: ${_this.apiBaseUrl}, connectTimeout: ${_this.connectTimeout}, receiveTimeout: ${_this.receiveTimeout}, enableNetworkLogs: ${_this.enableNetworkLogs})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $AppConfigCopyWith<$Res>  {
   factory $AppConfigCopyWith(AppConfig value, $Res Function(AppConfig) _then) = _$AppConfigCopyWithImpl;
 @useResult
 $Res call({
- Flavor flavor, String apiBaseUrl, String appName, Duration connectTimeout, Duration receiveTimeout, bool? enableNetworkLogs, bool? enableAnalytics
+ Flavor flavor, String apiBaseUrl, Duration connectTimeout, Duration receiveTimeout, bool? enableNetworkLogs
 });
 
 
@@ -68,15 +68,13 @@ class _$AppConfigCopyWithImpl<$Res>
 
 /// Create a copy of AppConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? flavor = null,Object? apiBaseUrl = null,Object? appName = null,Object? connectTimeout = null,Object? receiveTimeout = null,Object? enableNetworkLogs = freezed,Object? enableAnalytics = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? flavor = null,Object? apiBaseUrl = null,Object? connectTimeout = null,Object? receiveTimeout = null,Object? enableNetworkLogs = freezed,}) {
   return _then(AppConfig(
 flavor: null == flavor ? _self.flavor : flavor // ignore: cast_nullable_to_non_nullable
 as Flavor,apiBaseUrl: null == apiBaseUrl ? _self.apiBaseUrl : apiBaseUrl // ignore: cast_nullable_to_non_nullable
-as String,appName: null == appName ? _self.appName : appName // ignore: cast_nullable_to_non_nullable
 as String,connectTimeout: null == connectTimeout ? _self.connectTimeout : connectTimeout // ignore: cast_nullable_to_non_nullable
 as Duration,receiveTimeout: null == receiveTimeout ? _self.receiveTimeout : receiveTimeout // ignore: cast_nullable_to_non_nullable
 as Duration,enableNetworkLogs: freezed == enableNetworkLogs ? _self.enableNetworkLogs! : enableNetworkLogs // ignore: cast_nullable_to_non_nullable
-as bool?,enableAnalytics: freezed == enableAnalytics ? _self.enableAnalytics! : enableAnalytics // ignore: cast_nullable_to_non_nullable
 as bool?,
   ));
 }

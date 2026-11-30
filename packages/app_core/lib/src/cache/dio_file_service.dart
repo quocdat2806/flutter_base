@@ -6,8 +6,8 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 /// get the auth header, token refresh and retries of [ApiClient].
 ///
 /// The token is only sent when [authenticate] is true **and** the file is on
-/// the API's own origin: `AuthInterceptor` attaches it to any request that
-/// asks for it, so a CDN / third-party URL must never ask.
+/// the API's own origin (`AuthInterceptor` also refuses other origins; this
+/// check keeps the intent explicit).
 final class DioFileService extends FileService {
   DioFileService(
     this._dio, {

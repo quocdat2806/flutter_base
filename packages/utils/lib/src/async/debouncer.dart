@@ -22,22 +22,24 @@ class Debouncer {
 
 /// Executes at most once per [duration]; extra calls are dropped. Typical
 /// use: guarding submit buttons against double taps.
+///
+/// Measures with a [Stopwatch], so changing the device clock has no effect.
 class Throttler {
   Throttler({this.duration = const Duration(milliseconds: 800)});
 
   final Duration duration;
-  DateTime? _last;
+  Stopwatch? _sinceLast;
 
   /// Returns `true` when [action] was executed.
   bool run(void Function() action) {
-    final now = DateTime.now();
-    if (_last != null && now.difference(_last!) < duration) return false;
-    _last = now;
+    final since = _sinceLast;
+    if (since != null && since.elapsed < duration) return false;
+    _sinceLast = Stopwatch()..start();
     action();
     return true;
   }
 
-  void reset() => _last = null;
+  void reset() => _sinceLast = null;
 }
 
 /// Retries [task] with exponential backoff while [retryIf] returns true.

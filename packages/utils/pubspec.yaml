@@ -1,18 +1,19 @@
 name: utils
 description: "Pure-Dart helpers: extensions, validators, formatters, debounce/throttle."
-version: 0.1.0
+version: 0.2.0
 publish_to: none
 resolution: workspace
 
 environment:
   sdk: ^3.10.0
 
+# Runtime dependencies must stay pure Dart: no Flutter SDK, no plugins.
 dependencies:
-  flutter:
-    sdk: flutter
   intl:
 
 dev_dependencies:
+  # Tests only: `package:test` can't be resolved in this workspace
+  # (see packages/core/pubspec.yaml).
   flutter_test:
     sdk: flutter
-  flutter_lints:
+  lints:

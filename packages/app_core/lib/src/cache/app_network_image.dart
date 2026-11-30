@@ -1,15 +1,18 @@
+import 'dart:typed_data';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../di/di.dart';
 import 'file_cache_service.dart';
 
-/// Network image backed by [FileCacheService]. Use instead of
-/// `CachedNetworkImage` so every image goes through the shared cache and
-/// private images get the auth token.
+/// Network image backed by [FileCacheService] (registered by `CacheModule`).
+/// Use instead of `CachedNetworkImage`:
 ///
-/// Needs a [FileCacheService] above it (`RepositoryProvider`).
-class AppNetworkImage extends StatelessWidget {
+/// * public images go through the shared disk cache;
+/// * `private: true` images (results, documents) get the token and stay in
+///   RAM only.
+class AppNetworkImage extends StatefulWidget {
   const AppNetworkImage(
     this.url, {
     super.key,
@@ -23,7 +26,8 @@ class AppNetworkImage extends StatelessWidget {
 
   final String url;
 
-  /// `true` for images that need the user's token (wiped on logout).
+  /// `true` for images that need the user's token (RAM only, wiped on
+  /// logout).
   final bool private;
   final double? width;
   final double? height;
@@ -32,16 +36,56 @@ class AppNetworkImage extends StatelessWidget {
   final Widget? error;
 
   @override
+  State<AppNetworkImage> createState() => _AppNetworkImageState();
+}
+
+class _AppNetworkImageState extends State<AppNetworkImage> {
+  Future<Uint8List>? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(AppNetworkImage old) {
+    super.didUpdateWidget(old);
+    if (old.url != widget.url || old.private != widget.private) _load();
+  }
+
+  void _load() => _bytes = widget.private
+      ? getIt<FileCacheService>().privateBytes(widget.url)
+      : null;
+
+  @override
   Widget build(BuildContext context) {
-    final files = context.read<FileCacheService>();
-    return CachedNetworkImage(
-      imageUrl: url,
-      cacheManager: files.manager(private: private),
-      width: width,
-      height: height,
-      fit: fit,
-      placeholder: placeholder == null ? null : (_, _) => placeholder!,
-      errorWidget: error == null ? null : (_, _, _) => error!,
+    final w = widget;
+    final bytes = _bytes;
+    if (bytes == null) {
+      return CachedNetworkImage(
+        imageUrl: w.url,
+        cacheManager: getIt<FileCacheService>().publicFiles,
+        width: w.width,
+        height: w.height,
+        fit: w.fit,
+        placeholder: w.placeholder == null ? null : (_, _) => w.placeholder!,
+        errorWidget: w.error == null ? null : (_, _, _) => w.error!,
+      );
+    }
+    return FutureBuilder<Uint8List>(
+      future: bytes,
+      builder: (context, snap) => switch (snap) {
+        AsyncSnapshot(hasData: true, :final data?) => Image.memory(
+          data,
+          width: w.width,
+          height: w.height,
+          fit: w.fit,
+        ),
+        AsyncSnapshot(hasError: true) =>
+          w.error ?? SizedBox(width: w.width, height: w.height),
+        _ => w.placeholder ?? SizedBox(width: w.width, height: w.height),
+      },
     );
   }
 }

@@ -31,8 +31,11 @@ final class LoggingInterceptor extends Interceptor {
   final Set<String> _redactedHeaders;
   final Set<String> _redactedFields;
 
-  static const _tag = 'http';
   static const _startKey = 'api.startedAt';
+
+  // Set on an error already logged by a replay (retry / refresh), so the
+  // outer chain passing the same error on does not log it twice.
+  static const _loggedKey = 'api.errorLogged';
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
@@ -42,10 +45,9 @@ final class LoggingInterceptor extends Interceptor {
         e.key: _redactedHeaders.contains(e.key.toLowerCase()) ? '***' : e.value,
     };
     logger.d(
-      '→ ${options.method} ${options.uri}\n'
+      '[http] → ${options.method} ${options.uri}\n'
       '  headers: $headers'
       '${logBodies && options.data != null ? '\n  body: ${_body(options.data)}' : ''}',
-      tag: _tag,
     );
     handler.next(options);
   }
@@ -57,9 +59,8 @@ final class LoggingInterceptor extends Interceptor {
   ) {
     final req = response.requestOptions;
     logger.d(
-      '← ${response.statusCode} ${req.method} ${req.uri} (${_elapsed(req)}ms)'
+      '[http] ← ${response.statusCode} ${req.method} ${req.uri} (${_elapsed(req)}ms)'
       '${logBodies ? '\n  body: ${_body(response.data)}' : ''}',
-      tag: _tag,
     );
     handler.next(response);
   }
@@ -67,12 +68,12 @@ final class LoggingInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     final req = err.requestOptions;
+    if (req.extra[_loggedKey] == true) return handler.next(err);
+    req.extra[_loggedKey] = true;
     logger.w(
-      '✕ ${err.response?.statusCode ?? err.type.name} ${req.method} ${req.uri} '
+      '[http] ✕ ${err.response?.statusCode ?? err.type.name} ${req.method} ${req.uri} '
       '(${_elapsed(req)}ms)'
       '${err.response?.data != null ? '\n  body: ${_body(err.response!.data)}' : ''}',
-      tag: _tag,
-      error: err.message,
     );
     handler.next(err);
   }
@@ -85,7 +86,7 @@ final class LoggingInterceptor extends Interceptor {
   String _body(Object? data) {
     final text = switch (data) {
       final Map<dynamic, dynamic> m => jsonEncode(_redact(m)),
-      final List<dynamic> l => jsonEncode(l),
+      final List<dynamic> l => jsonEncode(_redact(l)),
       FormData() => '<multipart>',
       null => 'null',
       _ => data.toString(),

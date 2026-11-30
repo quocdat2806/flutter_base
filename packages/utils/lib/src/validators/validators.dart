@@ -19,6 +19,9 @@ abstract final class Validators {
     r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$",
   );
   static final _digits = RegExp(r'^\d+$');
+  static final _upper = RegExp('[A-Z]');
+  static final _lower = RegExp('[a-z]');
+  static final _digit = RegExp(r'\d');
 
   /// Runs [validators] in order and returns the first error.
   static Validator compose(List<Validator> validators) => (value) {
@@ -68,9 +71,9 @@ abstract final class Validators {
     final v = value ?? '';
     final ok =
         v.length >= minLength &&
-        v.contains(RegExp('[A-Z]')) &&
-        v.contains(RegExp('[a-z]')) &&
-        v.contains(RegExp(r'\d'));
+        v.contains(_upper) &&
+        v.contains(_lower) &&
+        v.contains(_digit);
     return ok
         ? null
         : message ??

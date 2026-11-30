@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:api_client/api_client.dart';
 import 'package:core/core.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_adapter.dart';
@@ -76,13 +79,76 @@ void main() {
       expect(page.hasMore, isTrue);
     });
 
-    test('bad shape → ParseException', () async {
+    test('paginated reads meta.hasMore', () async {
+      final api = _client(
+        FakeAdapter(
+          (_) async => const FakeResponse(200, {
+            'data': [
+              {'id': 1},
+            ],
+            'meta': {'page': 1, 'pageSize': 1, 'hasMore': false},
+          }),
+        ),
+      );
+      final page = await api.get(
+        '/p',
+        decoder: Decoders.paginated(_Item.fromJson),
+      );
+      expect(page.hasMore, isFalse); // a full page, but the API says done
+    });
+
+    test('ResponseShape: wrapped flat page vs. unwrapped meta page', () {
+      const spring = ResponseShape(
+        dataKey: 'data',
+        itemsKey: 'content',
+        metaKey: null,
+        pageSizeKey: 'size',
+        totalKey: 'totalElements',
+        pageSizeParam: 'size',
+      );
+      final p1 = spring.page(_Item.fromJson)({
+        'success': true,
+        'data': {
+          'content': [
+            {'id': 1},
+          ],
+          'page': 1,
+          'size': 1,
+          'totalElements': 2,
+        },
+      });
+      expect(p1.items.single.id, 1);
+      expect(p1.hasMore, isTrue);
+      expect(spring.pageQuery(page: 2, size: 10), {'page': 2, 'size': 10});
+      expect(
+        spring
+            .object(_Item.fromJson)({
+              'data': {'id': 7},
+            })
+            .id,
+        7,
+      );
+      expect(spring.nullable(_Item.fromJson)({'data': null}), isNull);
+
+      const plain = ResponseShape();
+      final p2 = plain.page(_Item.fromJson)({
+        'data': [
+          {'id': 2},
+        ],
+        'meta': {'page': 1, 'pageSize': 20, 'hasMore': false},
+      });
+      expect(p2.items.single.id, 2);
+      expect(p2.hasMore, isFalse);
+      expect(plain.object(_Item.fromJson)({'id': 3}).id, 3);
+    });
+
+    test('bad shape → ParseFailure', () async {
       final api = _client(
         FakeAdapter((_) async => const FakeResponse(200, ['x'])),
       );
       await expectLater(
         api.get('/x', decoder: Decoders.object(_Item.fromJson)),
-        throwsA(isA<ParseException>()),
+        throwsA(isA<ParseFailure>()),
       );
     });
   });
@@ -99,15 +165,21 @@ void main() {
     }
 
     test('status codes', () async {
-      expect(await call(404), isA<NotFoundException>());
-      expect(await call(403), isA<ForbiddenException>());
-      expect(await call(401), isA<UnauthorizedException>());
+      expect(
+        await call(404),
+        isA<ServerFailure>().having((e) => e.statusCode, 'statusCode', 404),
+      );
+      expect(
+        await call(403),
+        isA<ServerFailure>().having((e) => e.statusCode, 'statusCode', 403),
+      );
+      expect(await call(401), isA<UnauthorizedFailure>());
       final server = await call(500, {'message': 'oops', 'code': 'E1'});
       expect(
         server,
-        isA<ServerException>()
+        isA<ServerFailure>()
             .having((e) => e.message, 'message', 'oops')
-            .having((e) => e.code, 'code', 'E1'),
+            .having((e) => e.errorCode, 'errorCode', 'E1'),
       );
       final validation = await call(422, {
         'message': 'invalid',
@@ -115,17 +187,60 @@ void main() {
           'phone': ['wrong'],
         },
       });
-      expect((validation! as ValidationException).errorFor('phone'), 'wrong');
+      expect(
+        (validation! as ValidationFailure).getFieldError('phone'),
+        'wrong',
+      );
     });
 
-    test('connection error → NetworkException', () async {
+    test(
+      'Vietlife envelope: errorCode, retryAfterSeconds, empty message',
+      () async {
+        final locked = await call(429, {
+          'success': false,
+          'message': 'Thử lại sau 5 phút',
+          'errorCode': 'LOGIN_LOCKED',
+          'data': {'retryAfterSeconds': 300},
+        });
+        expect(
+          locked,
+          isA<ServerFailure>()
+              .having((e) => e.errorCode, 'errorCode', 'LOGIN_LOCKED')
+              .having((e) => e.retryAfterSeconds, 'retryAfter', 300)
+              .having((e) => e.displayMessage, 'display', 'Thử lại sau 5 phút'),
+        );
+        final noMessage = await call(500);
+        expect(
+          (noMessage! as ServerFailure).displayMessage,
+          ErrorMessages.fromCode(ErrorCodes.internalError),
+        );
+      },
+    );
+
+    test('decodes bytes / string bodies', () {
+      final bytes = defaultErrorBodyParser(
+        utf8.encode('{"message":"m","errorCode":"E"}'),
+      );
+      expect((bytes.message, bytes.code), ('m', 'E'));
+      expect(defaultErrorBodyParser('plain text').message, 'plain text');
+    });
+
+    test('offline guard fails fast without hitting the network', () async {
+      final adapter = FakeAdapter((_) async => const FakeResponse(200, {}));
+      final api = ApiClient(
+        config: const ApiClientConfig(baseUrl: 'https://api.test'),
+        httpClientAdapter: adapter,
+        isOnline: () async => false,
+      );
+      await expectLater(api.get<Object?>('/x'), throwsA(isA<NetworkFailure>()));
+      expect(adapter.requests, isEmpty);
+    });
+
+    test('connection error → NetworkFailure', () async {
       final api = _client(
         FakeAdapter((_) async => throw FakeConnectionError()),
       );
-      await expectLater(
-        api.get<Object?>('/x'),
-        throwsA(isA<NetworkException>()),
-      );
+      await expectLater(api.get<Object?>('/x'), throwsA(isA<NetworkFailure>()));
     });
   });
 
@@ -160,7 +275,7 @@ void main() {
       expect(tokens.expired, isFalse);
     });
 
-    test('refresh failure → session expired + UnauthorizedException', () async {
+    test('refresh failure → session expired + UnauthorizedFailure', () async {
       final tokens = _FakeTokens()..refreshOk = false;
       final api = _client(
         FakeAdapter((_) async => const FakeResponse(401)),
@@ -168,7 +283,7 @@ void main() {
       );
       await expectLater(
         api.get<Object?>('/x'),
-        throwsA(isA<UnauthorizedException>()),
+        throwsA(isA<UnauthorizedFailure>()),
       );
       expect(tokens.expired, isTrue);
     });
@@ -188,6 +303,21 @@ void main() {
       expect(n, 2);
     });
 
+    test('does not retry non-retryable error codes', () async {
+      ErrorCodes.nonRetryableCodes.add('TENANT_DISABLED');
+      addTearDown(() => ErrorCodes.nonRetryableCodes.remove('TENANT_DISABLED'));
+      var n = 0;
+      final api = _client(
+        FakeAdapter((_) async {
+          n++;
+          return const FakeResponse(503, {'errorCode': 'TENANT_DISABLED'});
+        }),
+        retries: 2,
+      );
+      await expectLater(api.get<Object?>('/x'), throwsA(isA<ServerFailure>()));
+      expect(n, 1);
+    });
+
     test('does not retry POST', () async {
       var n = 0;
       final api = _client(
@@ -197,11 +327,157 @@ void main() {
         }),
         retries: 2,
       );
-      await expectLater(
-        api.post<Object?>('/x'),
-        throwsA(isA<ServerException>()),
-      );
+      await expectLater(api.post<Object?>('/x'), throwsA(isA<ServerFailure>()));
       expect(n, 1);
+    });
+  });
+
+  group('bug reporting (UnexpectedErrors)', () {
+    late List<Object> reported;
+    setUp(() {
+      reported = [];
+      UnexpectedErrors.handler = (e, _) => reported.add(e);
+    });
+    tearDown(() => UnexpectedErrors.handler = null);
+
+    test('a bug thrown inside guard is reported once', () async {
+      final api = _client(FakeAdapter((_) async => const FakeResponse(200)));
+      await expectLater(
+        api.guard<int>(() async => throw StateError('retrofit bug')),
+        throwsA(isA<UnknownFailure>()),
+      );
+      expect(reported, [isA<StateError>()]);
+    });
+
+    test('a response that does not match the model is reported', () async {
+      final api = _client(
+        FakeAdapter((_) async => const FakeResponse(200, {'id': 'x'})),
+      );
+      await expectLater(
+        api.get('/a', decoder: Decoders.object(_Item.fromJson)),
+        throwsA(isA<ParseFailure>()),
+      );
+      expect(reported, hasLength(1));
+    });
+
+    test('network and HTTP outcomes are not reported', () async {
+      final offline = _client(
+        FakeAdapter((_) async => throw FakeConnectionError()),
+      );
+      await expectLater(
+        offline.get<Object?>('/x'),
+        throwsA(isA<NetworkFailure>()),
+      );
+      final notFound = _client(
+        FakeAdapter((_) async => const FakeResponse(404)),
+      );
+      await expectLater(
+        notFound.get<Object?>('/x'),
+        throwsA(isA<ServerFailure>()),
+      );
+      expect(reported, isEmpty);
+    });
+
+    test('unknown Dio error: Error reported, Exception not', () {
+      const mapper = ApiErrorMapper();
+      final req = RequestOptions(path: 'x');
+      mapper.map(DioException(requestOptions: req, error: TypeError()));
+      mapper.map(
+        DioException(requestOptions: req, error: const FormatException('io')),
+      );
+      expect(reported, [isA<TypeError>()]);
+    });
+  });
+
+  group('hardening', () {
+    test('token is never sent to another origin', () async {
+      final adapter = FakeAdapter((_) async => const FakeResponse(200, {}));
+      final api = _client(adapter, tokens: _FakeTokens());
+      await api.get<Object?>('https://cdn.other.test/file.png');
+      expect(
+        adapter.requests.single.headers.containsKey('Authorization'),
+        isFalse,
+      );
+    });
+
+    test('cancelled request → CancelledFailure', () async {
+      final api = _client(
+        FakeAdapter((_) async => const FakeResponse(200, {})),
+      );
+      final cancel = CancelToken()..cancel();
+      await expectLater(
+        api.get<Object?>('/x', cancelToken: cancel),
+        throwsA(isA<CancelledFailure>()),
+      );
+    });
+
+    test('guard keeps the original stack trace', () async {
+      final api = _client(
+        FakeAdapter((_) async => const FakeResponse(200, {})),
+      );
+      Future<void> throwsHere() async => throw StateError('boom');
+      try {
+        await api.guard(throwsHere);
+        fail('should throw');
+      } on UnknownFailure catch (_, st) {
+        expect(st.toString(), contains('throwsHere'));
+      }
+    });
+
+    test('retry reads errorCode with the client parser', () async {
+      ErrorCodes.nonRetryableCodes.add('OFF');
+      addTearDown(() => ErrorCodes.nonRetryableCodes.remove('OFF'));
+      var n = 0;
+      final api = ApiClient(
+        config: const ApiClientConfig(baseUrl: 'https://api.test'),
+        httpClientAdapter: FakeAdapter((_) async {
+          n++;
+          return const FakeResponse(503, {'reason': 'OFF'});
+        }),
+        errorMapper: ApiErrorMapper(
+          parseBody: (body) =>
+              ParsedErrorBody(code: (body! as Map)['reason'] as String?),
+        ),
+      );
+      await expectLater(api.get<Object?>('/x'), throwsA(isA<ServerFailure>()));
+      expect(n, 1);
+    });
+
+    test('upload accepts options and stays multipart', () async {
+      final adapter = FakeAdapter((_) async => const FakeResponse(200, {}));
+      final api = _client(adapter, tokens: _FakeTokens());
+      await api.upload<Object?>(
+        '/files',
+        data: FormData.fromMap({'a': '1'}),
+        options: apiOptions(requiresAuth: false),
+      );
+      final req = adapter.requests.single;
+      expect(req.headers.containsKey('Authorization'), isFalse);
+      expect(req.contentType, startsWith('multipart/form-data'));
+    });
+
+    test('logger redacts list bodies and logs a retried error once', () async {
+      final logs = <String>[];
+      final api = ApiClient(
+        config: const ApiClientConfig(
+          baseUrl: 'https://api.test',
+          enableLogging: true,
+          maxRetries: 1,
+        ),
+        httpClientAdapter: FakeAdapter((_) async => const FakeResponse(503)),
+        logger: _ListLogger(logs),
+      );
+      await expectLater(
+        api.put<Object?>(
+          '/x',
+          data: [
+            {'password': 'secret'},
+          ],
+        ),
+        throwsA(isA<ServerFailure>()),
+      );
+      expect(logs.join('\n'), isNot(contains('secret')));
+      expect(logs.where((l) => l.contains('✕')), hasLength(1));
     });
   });
 
@@ -229,11 +505,12 @@ class _ListLogger implements AppLogger {
   _ListLogger(this.logs);
   final List<String> logs;
   @override
-  void log(
-    LogLevel level,
-    String message, {
-    String? tag,
-    Object? error,
-    StackTrace? stackTrace,
-  }) => logs.add(message);
+  void d(String message) => logs.add(message);
+  @override
+  void i(String message) => logs.add(message);
+  @override
+  void w(String message) => logs.add(message);
+  @override
+  void e(String message, {Object? error, StackTrace? stackTrace}) =>
+      logs.add(message);
 }

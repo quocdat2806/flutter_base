@@ -1,6 +1,6 @@
 name: app_core
 description: "Flutter-side foundation shared by every app: bootstrap, dependency wiring and shared blocs."
-version: 0.1.0
+version: 0.3.0
 publish_to: none
 resolution: workspace
 
@@ -16,10 +16,12 @@ dependencies:
   api_client:
   storage:
   auth:
-  repositories:
+  telemetry:
   dio:
   cached_network_image:
+  connectivity_plus:
   flutter_cache_manager:
+  get_it: ^9.3.0
 
 dev_dependencies:
   flutter_test:

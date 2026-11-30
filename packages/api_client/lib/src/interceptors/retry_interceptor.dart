@@ -1,8 +1,10 @@
 import 'dart:math';
 
+import 'package:core/core.dart';
 import 'package:dio/dio.dart';
 
 import '../api_options.dart';
+import '../error_mapper.dart';
 
 /// Retries transient failures (connection errors, timeouts, 502/503/504)
 /// with exponential backoff + jitter.
@@ -16,24 +18,41 @@ final class RetryInterceptor extends Interceptor {
     this.maxRetries = 2,
     this.baseDelay = const Duration(milliseconds: 400),
     this.retryableStatuses = const {502, 503, 504},
+    Set<String>? nonRetryableErrorCodes,
+    this.parseBody = defaultErrorBodyParser,
     Random? random,
-  }) : _random = random ?? Random();
+  }) : _nonRetryableErrorCodes = nonRetryableErrorCodes,
+       _random = random ?? Random();
 
   final Dio dio;
   final int maxRetries;
   final Duration baseDelay;
   final Set<int> retryableStatuses;
+
+  /// Reads `errorCode` from the body; same parser as the client's
+  /// [ApiErrorMapper] so both agree on the backend format.
+  final ErrorBodyParser parseBody;
+
+  /// Backend `errorCode`s that never resolve by retrying (e.g. a facility
+  /// that is switched off), even on a retryable status. Defaults to
+  /// [ErrorCodes.nonRetryableCodes], read at call time so codes registered
+  /// at startup apply.
+  final Set<String>? _nonRetryableErrorCodes;
   final Random _random;
 
   static const _idempotent = {'GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'};
 
   bool _isTransient(DioException err) => switch (err.type) {
+    // Rejected by NetworkGuardInterceptor: device is offline.
+    _ when err.error is Failure => false,
     DioExceptionType.connectionError ||
     DioExceptionType.connectionTimeout ||
     DioExceptionType.receiveTimeout => true,
-    DioExceptionType.badResponse => retryableStatuses.contains(
-      err.response?.statusCode,
-    ),
+    DioExceptionType.badResponse =>
+      retryableStatuses.contains(err.response?.statusCode) &&
+          !(_nonRetryableErrorCodes ?? ErrorCodes.nonRetryableCodes).contains(
+            parseBody(err.response?.data).code,
+          ),
     _ => false,
   };
 

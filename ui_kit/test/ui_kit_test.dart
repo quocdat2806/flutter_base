@@ -13,6 +13,7 @@ void main() {
       for (final t in [AppTheme.light(), AppTheme.dark()]) {
         expect(t.useMaterial3, isTrue);
         expect(t.extension<AppSemanticColors>(), isNotNull);
+        expect(t.extension<AppTokens>(), isNotNull);
       }
       expect(AppTheme.dark().brightness, Brightness.dark);
     });

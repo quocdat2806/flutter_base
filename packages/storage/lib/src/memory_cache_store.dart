@@ -1,7 +1,8 @@
 import 'package:core/core.dart';
 
-/// In-memory [CacheStore] for the web build (no sqflite) and tests.
-/// Same semantics as `SqfliteCacheStore`; nothing survives a restart.
+/// In-memory [CacheStore]: the cache backend of every app. Nothing is
+/// written to disk and nothing survives a restart, so cached health data
+/// never outlives the process.
 final class MemoryCacheStore implements CacheStore {
   MemoryCacheStore({DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;

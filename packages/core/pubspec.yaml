@@ -1,6 +1,6 @@
 name: core
-description: "Pure-Dart foundation: Result type, exception hierarchy, use case contract, config and logging."
-version: 0.1.0
+description: "Pure-Dart foundation: Result type, Failure hierarchy, config, constants and logging."
+version: 0.2.0
 publish_to: none
 resolution: workspace
 
@@ -11,13 +11,15 @@ environment:
 dependencies:
   freezed_annotation:
   json_annotation:
-  dio:
   fpdart:
+  logger:
 
 dev_dependencies:
   # Tests only. `package:test` can't be resolved in this workspace: the
   # version matching Flutter's pinned test_api needs analyzer < 14, while
   # build_runner needs analyzer >= 14.
+  flutter_test:
+    sdk: flutter
   build_runner:
   freezed: 
   json_serializable:

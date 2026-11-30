@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:storage/storage.dart';
 
 /// Same behaviour contract for every [CacheStore] implementation.
@@ -72,18 +71,5 @@ void contract(
 }
 
 void main() {
-  sqfliteFfiInit();
-
-  contract(
-    'SqfliteCacheStore',
-    (clock) async => SqfliteCacheStore(
-      await openAppDatabase(
-        name: inMemoryDatabasePath,
-        factory: databaseFactoryFfiNoIsolate,
-      ),
-      clock: clock,
-    ),
-  );
-
   contract('MemoryCacheStore', (clock) async => MemoryCacheStore(clock: clock));
 }

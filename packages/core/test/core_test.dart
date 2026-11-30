@@ -2,43 +2,104 @@ import 'dart:io';
 
 import 'package:core/core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 
 void main() {
   group('Result', () {
-    test('guard captures success and failure', () async {
-      expect(await Result.guard(() => 1), const Success(1));
-      final failed = await Result.guard<int>(
-        () => throw const NotFoundException(),
-      );
-      expect(failed.errorOrNull, isA<NotFoundException>());
-    });
-
-    test('guard wraps foreign errors in UnknownException', () async {
-      final r = await Result.guard<int>(() => throw StateError('boom'));
-      expect(r.errorOrNull, isA<UnknownException>());
-    });
-
-    test('map / flatMap / fold', () async {
-      const Result<int> ok = Success(2);
-      expect(ok.map((v) => v * 2).valueOrNull, 4);
-      expect((await ok.flatMap((v) => Success('$v'))).valueOrNull, '2');
-      const Result<int> ko = Failure(ForbiddenException());
-      expect(ko.map((v) => v * 2).isFailure, isTrue);
-      expect(ko.fold((_) => 'ok', (e) => 'err'), 'err');
+    test('map / flatMap / fold', () {
+      const Result<int> ok = Right(2);
+      expect(ok.map((v) => v * 2).getRight().toNullable(), 4);
+      expect(ok.flatMap((v) => Right('$v')).getRight().toNullable(), '2');
+      const Result<int> ko = Left(UnauthorizedFailure());
+      expect(ko.map((v) => v * 2).isLeft(), isTrue);
+      expect(ko.fold((_) => 'err', (_) => 'ok'), 'err');
       expect(ko.getOrElse((_) => -1), -1);
-      expect(() => ko.valueOrThrow, throwsA(isA<ForbiddenException>()));
     });
   });
 
-  test('ValidationException.errorFor', () {
-    const e = ValidationException(
-      'bad',
-      fieldErrors: {
-        'phone': ['invalid'],
-      },
-    );
-    expect(e.errorFor('phone'), 'invalid');
-    expect(e.errorFor('email'), isNull);
+  group('Failure', () {
+    test('ValidationFailure.getFieldError', () {
+      const e = ValidationFailure(
+        'bad',
+        fieldErrors: {
+          'phone': ['invalid'],
+        },
+      );
+      expect(e.getFieldError('phone'), 'invalid');
+      expect(e.getFieldError('email'), isNull);
+    });
+
+    test('retry flag', () {
+      expect(const NetworkFailure().shouldRetry, isTrue);
+      expect(const ServerFailure('x', statusCode: 400).shouldRetry, isFalse);
+    });
+
+    test('UnknownFailure never shows technical text', () {
+      const f = UnknownFailure('StateError: Bad state: no element');
+      expect(f.displayMessage, ErrorMessages.defaultMessage);
+      expect(f.message, contains('StateError'));
+    });
+
+    test('equality by type, message, code and subtype fields', () {
+      expect(const ParseFailure('x'), const ParseFailure('x'));
+      expect(const ParseFailure('x'), isNot(const UnknownFailure('x')));
+      expect(
+        const ServerFailure('m', statusCode: 500),
+        isNot(const ServerFailure('m', statusCode: 503)),
+      );
+      expect(
+        const ValidationFailure(
+          'v',
+          fieldErrors: {
+            'a': ['1'],
+          },
+        ),
+        const ValidationFailure(
+          'v',
+          fieldErrors: {
+            'a': ['1'],
+          },
+        ),
+      );
+      expect(
+        const ValidationFailure(
+          'v',
+          fieldErrors: {
+            'a': ['1'],
+          },
+        ),
+        isNot(
+          const ValidationFailure(
+            'v',
+            fieldErrors: {
+              'a': ['2'],
+            },
+          ),
+        ),
+      );
+      expect(const CacheFailure('c', 'DISK_FULL').errorCode, 'DISK_FULL');
+    });
+
+    test('registry: register, then reset for tests', () {
+      addTearDown(() {
+        ErrorMessages.resetForTesting();
+        ErrorCodes.resetForTesting();
+      });
+      ErrorMessages.register(fallbacks: {'SLOT_TAKEN': 'Đã có người đặt'});
+      ErrorCodes.retryCodes.add('SLOT_TAKEN');
+      const f = ServerFailure('', errorCode: 'SLOT_TAKEN', statusCode: 409);
+      expect(f.displayMessage, 'Đã có người đặt');
+      expect(f.shouldRetry, isTrue);
+
+      ErrorMessages.resetForTesting();
+      ErrorCodes.resetForTesting();
+      expect(f.displayMessage, ErrorMessages.defaultMessage);
+      expect(f.shouldRetry, isFalse);
+      expect(
+        const ServerFailure('', statusCode: 503).displayMessage,
+        'Máy chủ gặp lỗi, vui lòng thử lại sau',
+      );
+    });
   });
 
   group('Paginated', () {
@@ -54,14 +115,23 @@ void main() {
   });
 
   group('generated code', () {
-    test('Result equality and toString', () {
-      expect(const Success(1), const Success(1));
-      expect(const Success(1), isNot(const Success(2)));
-      expect(
-        const Result<int>.failure(NotFoundException()),
-        const Failure<int>(NotFoundException()),
+    test('infinite scroll stops after a short or empty last page', () {
+      Paginated<int> page(int p, int n, {bool? hasMore}) => Paginated(
+        items: List.filled(n, p),
+        page: p,
+        pageSize: 20,
+        knownHasMore: hasMore,
       );
-      expect(const Success(1).toString(), contains('1'));
+      final p1 = page(1, 20);
+      expect(p1.hasMore, isTrue);
+      final short = p1.merge(page(2, 5));
+      expect(short.items, hasLength(25));
+      expect(short.hasMore, isFalse);
+      expect(p1.merge(page(2, 20)).merge(page(3, 0)).hasMore, isFalse);
+      // An earlier "no more" is not resurrected by a page without the flag:
+      // the merged state follows the newest page only.
+      expect(page(1, 3, hasMore: false).hasMore, isFalse);
+      expect(page(1, 20).merge(page(2, 20, hasMore: false)).hasMore, isFalse);
     });
 
     test('Paginated equality, copyWith, unmodifiable items', () {
@@ -91,29 +161,25 @@ void main() {
     });
 
     test('AppConfig equality and copyWith', () {
-      const a = AppConfig(flavor: Flavor.dev, apiBaseUrl: 'https://x');
-      expect(a, const AppConfig(flavor: Flavor.dev, apiBaseUrl: 'https://x'));
-      final b = a.copyWith(apiBaseUrl: 'https://y');
-      expect(b.apiBaseUrl, 'https://y');
+      final a = AppConfig(flavor: Flavor.dev, apiBaseUrl: 'https://x');
+      expect(a, AppConfig(flavor: Flavor.dev, apiBaseUrl: 'https://x'));
+      final b = a.copyWith(apiBaseUrl: 'https://y/v1');
+      expect(b.apiBaseUrl, 'https://y/v1/');
       expect(b.flavor, Flavor.dev);
       expect(b, isNot(a));
     });
   });
 
   test('AppConfig defaults by flavor', () {
-    const prod = AppConfig(flavor: Flavor.prod, apiBaseUrl: 'https://x');
+    final prod = AppConfig(flavor: Flavor.prod, apiBaseUrl: 'https://x/v1');
     expect(prod.enableNetworkLogs, isFalse);
-    expect(prod.enableAnalytics, isTrue);
     expect(Flavor.fromName('nope'), Flavor.dev);
-  });
-
-  test('ConsoleLogger formats lines and honours minLevel', () {
-    final lines = <String>[];
-    final logger = ConsoleLogger(minLevel: LogLevel.info, sink: lines.add);
-    logger.d('hidden');
-    logger.w('restore failed', tag: 'auth', error: 'boom');
-    expect(lines, ['W [auth] restore failed | boom']);
-    const NoopLogger().e('ignored');
+    // Dio joins base URL and path as strings: the trailing slash matters.
+    expect(prod.apiBaseUrl, 'https://x/v1/');
+    expect(
+      AppConfig(flavor: Flavor.dev, apiBaseUrl: 'https://x/v1/').apiBaseUrl,
+      'https://x/v1/',
+    );
   });
 
   test('core stays pure Dart: lib/ imports no Flutter or dart:ui', () {
@@ -131,5 +197,38 @@ void main() {
         .map((f) => f.path)
         .toList();
     expect(offenders, isEmpty);
+  });
+
+  group('PageLoadState', () {
+    Paginated<int> page(int n, List<int> items, {int total = 4}) =>
+        Paginated(items: items, page: n, pageSize: 2, total: total);
+
+    test('loads, appends and keeps items on failure', () {
+      var s = const PageLoadState<int>();
+      expect(s.canLoadMore, isFalse);
+      expect(s.nextPage, 1);
+
+      s = s.loading();
+      expect(s.status, LoadStatus.loading);
+
+      s = s.loaded(page(1, [1, 2]));
+      expect(s.items, [1, 2]);
+      expect(s.canLoadMore, isTrue);
+      expect(s.nextPage, 2);
+
+      s = s.loadingMore();
+      expect(s.canLoadMore, isFalse);
+
+      s = s.failed(const NetworkFailure());
+      expect(s.items, [1, 2]);
+      expect(s.isLoadingMore, isFalse);
+      expect(s.failure, isA<NetworkFailure>());
+      expect(s.canLoadMore, isTrue, reason: 'retry the failed page');
+
+      s = s.appended(page(2, [3, 4]));
+      expect(s.items, [1, 2, 3, 4]);
+      expect(s.failure, isNull);
+      expect(s.hasMore, isFalse);
+    });
   });
 }
