@@ -335,4 +335,70 @@ void main() {
     await tester.tap(find.text('Cài đặt'));
     expect(selected, 1);
   });
+
+  testWidgets('AppBrandHeader shows title, back and actions', (tester) async {
+    var backs = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: AppBrandHeader(
+          title: 'Lịch hẹn',
+          subtitle: 'Xin chào',
+          showBack: true,
+          onBack: () => backs++,
+          actions: [
+            IconButton(onPressed: () {}, icon: const Icon(Icons.search)),
+          ],
+          child: const Text('body'),
+        ),
+      ),
+    );
+    expect(find.text('Lịch hẹn'), findsOneWidget);
+    expect(find.text('Xin chào'), findsOneWidget);
+    expect(find.text('body'), findsOneWidget);
+    expect(find.byIcon(Icons.search), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    expect(backs, 1);
+  });
+
+  testWidgets('AppBrandHeader hides back on a root route', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const AppBrandHeader(title: 'Trang chủ', child: SizedBox()),
+      ),
+    );
+    expect(find.byIcon(Icons.arrow_back), findsNothing);
+  });
+
+  testWidgets('AppLoginForm validates then submits trimmed username', (
+    tester,
+  ) async {
+    (String, String)? submitted;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: AppLoginForm(
+              usernameValidator: (v) => (v ?? '').isEmpty ? 'Bắt buộc' : null,
+              onSubmit: (u, p) => submitted = (u, p),
+              errorText: 'Sai mật khẩu',
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Sai mật khẩu'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
+    await tester.pump();
+    expect(find.text('Bắt buộc'), findsOneWidget);
+    expect(submitted, isNull);
+
+    await tester.enterText(find.byType(TextFormField).first, ' 0912345678 ');
+    await tester.enterText(find.byType(TextFormField).last, 'secret');
+    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
+    expect(submitted, ('0912345678', 'secret'));
+  });
 }

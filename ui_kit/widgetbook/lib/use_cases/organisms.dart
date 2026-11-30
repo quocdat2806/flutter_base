@@ -32,6 +32,28 @@ final organismsFolder = WidgetbookFolder(
         );
       },
     }),
+    component('AppBrandHeader', {
+      'Playground': (context) {
+        final k = context.knobs;
+        return AppBrandHeader(
+          title: k.string(label: 'Title', initialValue: 'Lịch hẹn'),
+          subtitle: k.string(label: 'Subtitle', initialValue: 'Xin chào'),
+          showBack: k.boolean(label: 'Back', initialValue: true),
+          centerTitle: k.boolean(label: 'Center', initialValue: false),
+          actions: [
+            IconButton(
+              tooltip: 'Thông báo',
+              onPressed: () {},
+              icon: Badge.count(
+                count: k.int.slider(label: 'Unread', initialValue: 3, max: 120),
+                child: const Icon(Icons.notifications_outlined),
+              ),
+            ),
+          ],
+          child: const Center(child: Text('Nội dung')),
+        );
+      },
+    }),
     component('AppBottomNav', {
       'Default': (context) {
         final labelBehavior = context.knobs.object.dropdown(
@@ -232,6 +254,31 @@ final organismsFolder = WidgetbookFolder(
           ],
         ),
       ),
+    }),
+    component('AppLoginForm', {
+      'Playground': (context) {
+        final k = context.knobs;
+        return Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: AppLoginForm(
+              isSubmitting: k.boolean(label: 'Submitting', initialValue: false),
+              errorText: k.stringOrNull(label: 'Error', initialValue: null),
+              logo: const FlutterLogo(size: 40),
+              usernameValidator: (v) =>
+                  (v ?? '').isEmpty ? 'Vui lòng nhập số điện thoại' : null,
+              onSubmit: (_, _) {},
+              belowPassword: Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () {},
+                  child: const Text('Quên mật khẩu?'),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     }),
     component('AppOrderCard', {
       'Playground': (context) {

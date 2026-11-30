@@ -118,6 +118,16 @@ thêm `.fvmrc` ở root (Flutter 3.47.9).
 - **Xong khi:** test domain cũ pass; không còn import chéo app ↔ app.
 
 ### Giai đoạn 3 — App customer_support (1–2 tuần)
+> **Trạng thái 2026-11-30 — lát 1/4 (khung app) xong.** Chia GĐ 3 thành 4 lát: (1) khung app; (2) lịch hẹn xem
+> (repository CSKH, lọc, danh sách, chi tiết); (3) thao tác lịch hẹn (nhận/xác nhận/huỷ/ghi chú/MICOM, đổi lịch, tạo lịch
+> qua `BookingCatalogBloc`); (4) tra cứu bệnh nhân, thông báo, đánh giá dịch vụ, duyệt nhân viên (+ `canApproveStaff`
+> extension trong app), trang chủ. Tổng đài voice ⇒ GĐ 6, chat ⇒ GĐ 5.
+> - `ui_kit`: `AppBrandHeader` (header xanh thay `StatusBarWrap`; ảnh nền bệnh viện của bản cũ đã bị comment nên không
+>   port), `AppLoginForm` (form UI thuần, app tự nối `LoginBloc` + validator, slot `belowPassword`/`footer` cho patient).
+> - `app_core`: `StreamListenable` (refresh go_router theo `SessionBloc.stream`, patient dùng lại).
+> - `customer_support`: go_router (`/login` + shell 4 tab), `sessionRedirect` (không kiểm role ở client), màn đăng nhập,
+>   Tài khoản (thông tin + đăng xuất); 3 tab còn lại là `ComingSoonPage` tạm. Bỏ `DevSessionGate` khỏi CSKH
+>   (patient còn dùng tới GĐ 4). Chuỗi đang hardcode tiếng Việt như app cũ (chưa có l10n app).
 - Làm trước vì `module_cskh` (74 file) khá độc lập, người dùng nội bộ, rủi ro thấp.
 - Router riêng (`go_router` 18), redirect: chưa login → auth; tài khoản không `isStaff` → từ chối và đăng xuất; staff approval chỉ CSKH_MANAGER/ADMIN.
 - Màn: danh sách/chi tiết/đổi lịch/tạo lịch, tra cứu bệnh nhân, call center, duyệt nhân viên, đánh giá dịch vụ, thông báo, tài khoản. Chat CSKH sau khi xong `packages/chat`.

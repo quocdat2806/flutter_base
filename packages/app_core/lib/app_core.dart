@@ -21,5 +21,6 @@ export 'src/di/modules/connectivity_module.dart';
 export 'src/di/modules/di_module.dart';
 export 'src/di/modules/network_module.dart';
 export 'src/di/modules/storage_module.dart';
+export 'src/navigation/stream_listenable.dart';
 export 'src/network/network_info.dart';
 export 'src/observers/app_bloc_observer.dart';
