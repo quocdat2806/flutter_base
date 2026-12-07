@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 
 import '../atoms/app_button.dart';
-import '../atoms/app_text_field.dart';
+import '../molecules/app_glass_card.dart';
 import '../tokens/design/app_tokens.dart';
+import '../widgets/input/app_form_field.dart';
+import '../widgets/input/app_password_field.dart';
 
-/// Username + password card. UI only: the app validates through
-/// [usernameValidator] / [passwordValidator], submits in [onSubmit] (e.g. to
+/// Username + password card, built on the reactive input kit so every app
+/// shares one form stack. UI only: the app submits in [onSubmit] (e.g. to
 /// `LoginBloc`) and adds its own links via [belowPassword] / [footer].
 class AppLoginForm extends StatefulWidget {
   const AppLoginForm({
@@ -17,14 +19,14 @@ class AppLoginForm extends StatefulWidget {
     this.logo,
     this.title = 'Đăng nhập',
     this.usernameLabel = 'Số điện thoại',
-    this.usernameHint,
-    this.passwordLabel = 'Mật khẩu',
+    this.usernameHint = 'Nhập số điện thoại',
     this.submitLabel = 'Đăng nhập',
     this.usernameKeyboardType = TextInputType.phone,
     this.usernameValidator,
     this.passwordValidator,
     this.belowPassword,
     this.footer,
+    this.glass = false,
   });
 
   /// Called with the trimmed username once both fields validate.
@@ -37,9 +39,10 @@ class AppLoginForm extends StatefulWidget {
   final String title;
   final String usernameLabel;
   final String? usernameHint;
-  final String passwordLabel;
   final String submitLabel;
   final TextInputType usernameKeyboardType;
+
+  /// Plain `TextFormField`-style validators, applied to the reactive controls.
   final FormFieldValidator<String>? usernameValidator;
   final FormFieldValidator<String>? passwordValidator;
 
@@ -49,30 +52,119 @@ class AppLoginForm extends StatefulWidget {
   /// E.g. "No account? Register".
   final Widget? footer;
 
+  /// Renders the card as frosted glass over a background image instead of an
+  /// opaque surface (see [AppGlassCard]).
+  final bool glass;
+
   @override
   State<AppLoginForm> createState() => _AppLoginFormState();
 }
 
+/// Wraps a plain validator's message so it can live on a reactive control.
+const _externalErrorKey = '_external';
+
 class _AppLoginFormState extends State<AppLoginForm> {
-  final _formKey = GlobalKey<FormState>();
-  final _username = TextEditingController();
-  final _password = TextEditingController();
+  late final FormGroup _form = FormGroup({
+    'phone': FormControl<String>(
+      validators: [?_adapt(widget.usernameValidator)],
+    ),
+    'password': FormControl<String>(
+      validators: [?_adapt(widget.passwordValidator)],
+    ),
+  });
+  bool _obscurePassword = true;
+
+  static Validator<dynamic>? _adapt(FormFieldValidator<String>? validate) {
+    if (validate == null) return null;
+    return Validators.delegate((control) {
+      final message = validate(control.value as String?);
+      return message == null ? null : {_externalErrorKey: message};
+    });
+  }
+
+  static final Map<String, ValidationMessageFunction> _externalMessages = {
+    _externalErrorKey: (error) => error as String,
+  };
 
   @override
   void dispose() {
-    _username.dispose();
-    _password.dispose();
+    _form.dispose();
     super.dispose();
   }
 
   void _submit() {
-    if (widget.isSubmitting || !_formKey.currentState!.validate()) return;
-    widget.onSubmit(_username.text.trim(), _password.text);
+    if (widget.isSubmitting) return;
+    if (!_form.valid) {
+      _form.markAllAsTouched();
+      return;
+    }
+    final phone = (_form.control('phone').value as String? ?? '').trim();
+    final password = _form.control('password').value as String? ?? '';
+    widget.onSubmit(phone, password);
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final form = ReactiveForm(
+      formGroup: _form,
+      child: AutofillGroup(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: t.space.md,
+          children: [
+            if (widget.logo case final logo?)
+              Align(alignment: Alignment.centerLeft, child: logo),
+            Text(
+              widget.title,
+              style: t.text.heading.copyWith(color: t.color.textPrimary),
+            ),
+            AppFormField(
+              form: _form,
+              formControlName: 'phone',
+              type: AppFormFieldType.phone,
+              label: widget.usernameLabel,
+              hintText: widget.usernameHint,
+              icon: Icons.person_outline,
+              keyboardType: widget.usernameKeyboardType,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.username],
+              validationMessages: _externalMessages,
+            ),
+            AppPasswordField(
+              form: _form,
+              formControlName: 'password',
+              obscureText: _obscurePassword,
+              onToggleVisibility: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.password],
+              onSubmitted: (_) => _submit(),
+              validationMessages: _externalMessages,
+            ),
+            ?widget.belowPassword,
+            if (widget.errorText case final error? when error.isNotEmpty)
+              Text(
+                error,
+                style: t.text.bodySmall.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
+            AppButton(
+              label: widget.submitLabel,
+              onPressed: _submit,
+              isLoading: widget.isSubmitting,
+              expanded: true,
+              size: AppButtonSize.large,
+            ),
+            ?widget.footer,
+          ],
+        ),
+      ),
+    );
+    if (widget.glass) {
+      return AppGlassCard(padding: EdgeInsets.all(t.space.lg), child: form);
+    }
     return Container(
       padding: EdgeInsets.all(t.space.lg),
       decoration: BoxDecoration(
@@ -80,65 +172,7 @@ class _AppLoginFormState extends State<AppLoginForm> {
         borderRadius: BorderRadius.circular(t.radius.xl),
         boxShadow: t.shadow(2),
       ),
-      child: Form(
-        key: _formKey,
-        child: AutofillGroup(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: t.space.md,
-            children: [
-              if (widget.logo case final logo?)
-                Align(alignment: Alignment.centerLeft, child: logo),
-              Text(
-                widget.title,
-                style: t.text.heading.copyWith(color: t.color.textPrimary),
-              ),
-              AppTextField(
-                controller: _username,
-                label: widget.usernameLabel,
-                hint: widget.usernameHint,
-                prefixIcon: Icons.person_outline,
-                keyboardType: widget.usernameKeyboardType,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.username],
-                inputFormatters: [
-                  if (widget.usernameKeyboardType == TextInputType.phone)
-                    FilteringTextInputFormatter.allow(RegExp(r'[\d+ ]')),
-                ],
-                validator: widget.usernameValidator,
-                enabled: !widget.isSubmitting,
-              ),
-              AppTextField(
-                controller: _password,
-                label: widget.passwordLabel,
-                prefixIcon: Icons.lock_outline,
-                obscureText: true,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.password],
-                validator: widget.passwordValidator,
-                enabled: !widget.isSubmitting,
-                onSubmitted: (_) => _submit(),
-              ),
-              ?widget.belowPassword,
-              if (widget.errorText case final error? when error.isNotEmpty)
-                Text(
-                  error,
-                  style: t.text.bodySmall.copyWith(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                ),
-              AppButton(
-                label: widget.submitLabel,
-                onPressed: _submit,
-                isLoading: widget.isSubmitting,
-                expanded: true,
-                size: AppButtonSize.large,
-              ),
-              ?widget.footer,
-            ],
-          ),
-        ),
-      ),
+      child: form,
     );
   }
 }

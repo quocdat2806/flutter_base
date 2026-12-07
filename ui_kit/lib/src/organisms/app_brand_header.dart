@@ -14,6 +14,7 @@ class AppBrandHeader extends StatelessWidget {
     super.key,
     required this.child,
     this.title,
+    this.titleWidget,
     this.subtitle,
     this.leading,
     this.actions = const [],
@@ -27,6 +28,9 @@ class AppBrandHeader extends StatelessWidget {
   final Widget child;
   final String? title;
 
+  /// Replaces [title] / [subtitle] with a custom block (e.g. brand + greeting).
+  final Widget? titleWidget;
+
   /// Small caption shown above [title].
   final String? subtitle;
 
@@ -39,7 +43,8 @@ class AppBrandHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final bool centerTitle;
 
-  /// Page background below the header.
+  /// Page background below the header; defaults to the warm page colour
+  /// (`#F6F7F1`, same as the Figma header wrapper).
   final Color? backgroundColor;
   final Widget? floatingActionButton;
 
@@ -57,33 +62,34 @@ class AppBrandHeader extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back),
               )
             : null);
-    final titleBlock = Column(
-      crossAxisAlignment: centerTitle
-          ? CrossAxisAlignment.center
-          : CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (subtitle case final s? when s.isNotEmpty)
-          Text(
-            s,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.text.caption.copyWith(color: onColor),
-          ),
-        if (title case final s? when s.isNotEmpty)
-          Text(
-            s,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.text.title.copyWith(color: onColor),
-          ),
-      ],
-    );
+    final titleBlock = titleWidget ??
+        Column(
+          crossAxisAlignment: centerTitle
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (subtitle case final s? when s.isNotEmpty)
+              Text(
+                s,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.text.caption.copyWith(color: onColor),
+              ),
+            if (title case final s? when s.isNotEmpty)
+              Text(
+                s,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.text.title.copyWith(color: onColor),
+              ),
+          ],
+        );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: backgroundColor ?? t.color.bgDefault,
+        backgroundColor: backgroundColor ?? t.color.bgWarm,
         floatingActionButton: floatingActionButton,
         body: Column(
           children: [

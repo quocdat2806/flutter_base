@@ -1,0 +1,4 @@
+{
+  "FLAVOR": "dev",
+  "API_BASE_URL": "http://10.80.40.127:9000/v1/"
+}

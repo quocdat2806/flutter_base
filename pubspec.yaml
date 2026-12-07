@@ -30,6 +30,7 @@ dev_dependencies:
   json_serializable: ^6.15.2
   retrofit_generator: ^10.0.1
   melos: ^8.10.1
+  go_router_builder: ^4.5.3
 dependencies:
   flutter:
     sdk: flutter

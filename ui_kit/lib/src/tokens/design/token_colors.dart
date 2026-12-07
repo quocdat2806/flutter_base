@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'generated/token_data.dart';
+import 'generated/token_color_data.dart';
 
 part 'generated/token_color_accessors.dart';
 
@@ -46,6 +46,9 @@ class TokenColors with _TokenColorAccessors {
   // Giữ cùng một giá trị cho light/dark cho tới khi Figma có biến tương ứng.
   /// Nền nhãn nhỏ trên banner tối (Figma `#ecfdf5`).
   Color get brandSubtle => const Color(0xFFECFDF5);
+
+  /// Nền Trang chủ, đúng màu `StatusBarWrap` (`#F6F7F1`); app dùng light theme.
+  Color get bgWarm => const Color(0xFFF6F7F1);
 
   /// Nền bàn phím app, lấy đúng màu nền bàn phím iOS (`#e2e2e2`); không có biến Figma tương ứng.
   Color get keyboardBg => const Color(0xFFE2E2E2);

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:ui_kit/ui_kit.dart';
 import 'package:widgetbook/widgetbook.dart';
 
-import 'use_cases/animations.dart';
 import 'use_cases/atoms.dart';
 import 'use_cases/molecules.dart';
 import 'use_cases/organisms.dart';
@@ -16,7 +15,6 @@ final List<WidgetbookNode> directories = [
   atomsFolder,
   moleculesFolder,
   organismsFolder,
-  animationsFolder,
 ];
 
 class WidgetbookApp extends StatelessWidget {

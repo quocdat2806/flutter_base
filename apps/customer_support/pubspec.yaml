@@ -60,18 +60,22 @@ dependencies:
   webview_flutter:
   flutter_bloc:
   # Workspace packages
+  api_client:
   app_core:
   auth:
+  booking_ui:
   core:
   repositories:
   ui_kit:
   utils:
+  fpdart:
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   storage:
   build_runner:
+  go_router_builder:
   freezed:
   json_serializable:
   retrofit_generator:
@@ -92,8 +96,6 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
-  assets:
-    - assets/images/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

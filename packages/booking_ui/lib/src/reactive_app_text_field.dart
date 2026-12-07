@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// Text field bound to a reactive form control: [AppFieldLabel] above, the
+/// Text field bound to a reactive form control: [LabelInput] above, the
 /// themed input, and the validation error below once the control is touched.
 // shortcut: lives here while only booking forms use it; move to a shared
 // forms package when another feature (auth, profile) needs it.
@@ -50,7 +50,7 @@ class ReactiveAppTextField<T> extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppFieldLabel(label!, isRequired: isRequired),
+        LabelInput(text: label!, isRequired: isRequired),
         SizedBox(height: t.space(37)),
         field,
       ],

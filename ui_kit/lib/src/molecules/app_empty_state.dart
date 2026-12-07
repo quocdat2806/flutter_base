@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../atoms/app_button.dart';
-import '../tokens/app_spacing.dart';
+import '../tokens/design/app_tokens.dart';
 
 /// Centered placeholder for empty lists, errors or no-result screens.
 class AppEmptyState extends StatelessWidget {
@@ -27,22 +27,23 @@ class AppEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final t = context.tokens;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+        padding: EdgeInsets.all(t.space.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             illustration ??
                 Icon(icon, size: 64, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(height: AppSpacing.lg),
+            SizedBox(height: t.space.md),
             Text(
               title,
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
             if (message != null) ...[
-              const SizedBox(height: AppSpacing.sm),
+              SizedBox(height: t.space.sm),
               Text(
                 message!,
                 textAlign: TextAlign.center,
@@ -52,7 +53,7 @@ class AppEmptyState extends StatelessWidget {
               ),
             ],
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AppSpacing.xl),
+              SizedBox(height: t.space.lg),
               AppButton.tonal(label: actionLabel!, onPressed: onAction),
             ],
           ],

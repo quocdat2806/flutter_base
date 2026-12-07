@@ -1,13 +1,16 @@
 import 'package:app_core/app_core.dart';
 import 'package:auth/auth.dart';
 import 'package:core/core.dart';
-import 'package:customer_support/app/router.dart';
+import 'package:customer_support/features/appointment/data/cskh_appointment_repository.dart';
+import 'package:customer_support/features/notification/data/notification_repository.dart';
 import 'package:customer_support/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:repositories/identity.dart';
+import 'package:repositories/repositories.dart';
 import 'package:storage/storage.dart';
+
+import 'features/appointment/fakes.dart';
 
 class _Api implements AuthApi {
   LoginCredentials? last;
@@ -31,33 +34,6 @@ class _Api implements AuthApi {
 }
 
 void main() {
-  group('sessionRedirect', () {
-    const user = UserModel(fullName: 'A');
-    test('signed out goes to login, signed in leaves it', () {
-      expect(
-        sessionRedirect(const SessionUnauthenticated(), AppRoutes.home),
-        AppRoutes.login,
-      );
-      expect(
-        sessionRedirect(const SessionExpired(), AppRoutes.account),
-        AppRoutes.login,
-      );
-      expect(
-        sessionRedirect(const SessionUnauthenticated(), AppRoutes.login),
-        isNull,
-      );
-      expect(
-        sessionRedirect(const SessionAuthenticated(user), AppRoutes.login),
-        AppRoutes.home,
-      );
-      expect(
-        sessionRedirect(const SessionAuthenticated(user), AppRoutes.account),
-        isNull,
-      );
-      expect(sessionRedirect(const SessionUnknown(), AppRoutes.home), isNull);
-    });
-  });
-
   testWidgets('login → tabs → logout', (tester) async {
     FlutterSecureStorage.setMockInitialValues({});
     final api = _Api();
@@ -67,13 +43,16 @@ void main() {
     );
     await tester.runAsync(auth.restoreSession);
     getIt.registerSingleton<AuthManager>(auth);
+    getIt.registerSingleton<NotificationRepository>(FakeNotificationRepo());
+    getIt.registerSingleton<AppointmentRepository>(FakeAppointmentRepo());
+    getIt.registerSingleton<CskhAppointmentRepository>(FakeCskhRepo(Calls()));
     addTearDown(getIt.reset);
 
     await tester.pumpWidget(const CustomerSupportApp());
     await tester.pumpAndSettle();
     expect(find.text('Đăng nhập CSKH'), findsOneWidget);
 
-    final fields = find.byType(TextFormField);
+    final fields = find.byType(EditableText);
     await tester.enterText(fields.first, '0912 345 678');
     await tester.enterText(fields.last, 'secret');
     await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
@@ -81,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect((api.last! as PasswordCredentials).username, '0912345678');
-    expect(find.text('Đang chuyển sang ứng dụng mới'), findsOneWidget);
+    expect(find.text('Tổng quan'), findsOneWidget);
 
     await tester.tap(find.text('Tài khoản').last);
     await tester.pumpAndSettle();

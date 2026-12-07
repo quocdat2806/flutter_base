@@ -9,7 +9,9 @@ part 'generated/token_typography_accessors.dart';
 class TokenTypography with _TokenTypographyAccessors {
   const TokenTypography();
 
-  static const fontFamily = tokenFontFamily;
+  /// The font ships in ui_kit's `assets/fonts`, so its family is
+  /// package-qualified; apps need no font declaration of their own.
+  static const fontFamily = 'packages/ui_kit/$tokenFontFamily';
 
   @override
   TextStyle token(String key) {
@@ -17,7 +19,7 @@ class TokenTypography with _TokenTypographyAccessors {
     if (value == null) {
       throw ArgumentError.value(key, 'key', 'Unknown mobile text style');
     }
-    return value;
+    return value.copyWith(fontFamily: fontFamily);
   }
 
   /// Closest mobile roles for Material widgets. No desktop sizes are imported.

@@ -26,3 +26,31 @@ extension StaffAppointmentX on AppointmentModel {
   /// Staff note (`PUT cskh/appointments/{id}/note`).
   bool get canStaffNote => _bookedOrAccepted;
 }
+
+/// Who holds an appointment in the "accept" sense: only `ACCEPTED` ones are
+/// held.
+enum CskhClaimState { free, mine, other }
+
+extension CskhClaimX on AppointmentModel {
+  CskhClaimState get claimState => status != AppointmentStatus.accepted
+      ? CskhClaimState.free
+      : acceptedByMe
+      ? CskhClaimState.mine
+      : CskhClaimState.other;
+
+  /// Someone accepted it; kept after confirm / visit / cancel.
+  bool get hasAccepter =>
+      acceptedByMe || (acceptedByName?.trim().isNotEmpty ?? false);
+
+  /// The backend only cancels from `APP` (patient) or `CSKH` (staff).
+  bool? get cancelledByPatient => status != AppointmentStatus.cancelled
+      ? null
+      : switch (statusSource?.trim().toUpperCase()) {
+          'APP' => true,
+          'CSKH' => false,
+          _ => null,
+        };
+
+  /// Status set by the end-of-day job (from MICOM check-ins).
+  bool get isAutoStatus => statusSource?.trim().toUpperCase() == 'JOB';
+}

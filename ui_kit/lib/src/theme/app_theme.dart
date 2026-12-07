@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import '../tokens/app_colors.dart';
@@ -35,6 +36,8 @@ abstract final class AppTheme {
       onSecondary: c.textOnColor,
       secondaryContainer: c.interactiveNeutralTonalBg,
       onSecondaryContainer: c.textPrimary,
+      // M3 has no warning/neutral roles: warning → `tertiary`, neutral →
+      // `secondary`. Widgets that read those roles get those hues by design.
       tertiary: c.feedbackWarningStrong,
       onTertiary: c.textOnWarning,
       tertiaryContainer: c.feedbackWarningSubtle,
@@ -78,7 +81,7 @@ abstract final class AppTheme {
         bodyColor: c.textPrimary,
         displayColor: c.textPrimary,
       ),
-      scaffoldBackgroundColor: c.bgDefault,
+      scaffoldBackgroundColor: c.bgWarm,
       disabledColor: c.textDisabled,
       dividerColor: c.borderSubtle,
       focusColor: c.accentPrimary.withValues(alpha: 0.12),
@@ -127,10 +130,21 @@ abstract final class AppTheme {
           horizontal: t.space(75),
           vertical: t.space(75),
         ),
+        // Resting inside an empty field the label reads as a placeholder;
+        // once floated above the border it becomes the darker label.
         labelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => text.body.copyWith(
+            color: states.contains(WidgetState.disabled)
+                ? c.inputTextDisabled
+                : c.inputPlaceholder,
+          ),
+        ),
+        floatingLabelStyle: WidgetStateTextStyle.resolveWith(
           (states) => text.label.copyWith(
             color: states.contains(WidgetState.disabled)
                 ? c.inputTextDisabled
+                : states.contains(WidgetState.error)
+                ? c.inputHelperError
                 : c.inputLabel,
           ),
         ),
@@ -224,6 +238,169 @@ abstract final class AppTheme {
               : Colors.transparent,
         ),
         todayBorder: BorderSide(color: c.datepickerAccent),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return c.selectionDisabled;
+          }
+          if (states.contains(WidgetState.selected)) {
+            return c.interactivePrimary;
+          }
+          return Colors.transparent;
+        }),
+        checkColor: WidgetStatePropertyAll(c.textOnColor),
+        side: BorderSide(color: c.borderStrong, width: 1.5),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radius.sm),
+        ),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return c.selectionDisabled;
+          }
+          if (states.contains(WidgetState.selected)) {
+            return c.interactivePrimary;
+          }
+          return c.borderStrong;
+        }),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return c.iconDisabled;
+          }
+          if (states.contains(WidgetState.selected)) {
+            return c.textOnColor;
+          }
+          return c.surfaceDefault;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return c.borderDisabled;
+          }
+          if (states.contains(WidgetState.selected)) {
+            return c.interactivePrimary;
+          }
+          return c.borderStrong;
+        }),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: c.surfaceContainer,
+        selectedColor: c.interactivePrimaryTonalBg,
+        side: BorderSide(color: c.borderSubtle),
+        labelStyle: text.bodySmall.copyWith(color: c.textPrimary),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radius.sm),
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: t.space.sm,
+          vertical: t.space.xxs,
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        textColor: c.textPrimary,
+        iconColor: c.iconPrimary,
+        titleTextStyle: text.body.copyWith(color: c.textPrimary),
+        subtitleTextStyle: text.bodySmall.copyWith(color: c.textSecondary),
+        selectedColor: c.interactivePrimary,
+        selectedTileColor: c.interactivePrimaryTonalBg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radius.md),
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: c.surfaceDefault,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radius.lg),
+        ),
+        margin: EdgeInsets.all(t.space.sm),
+      ),
+      dividerTheme: DividerThemeData(
+        color: c.borderSubtle,
+        thickness: 1,
+        space: 1,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: c.interactivePrimary,
+        linearTrackColor: c.borderSubtle,
+        circularTrackColor: c.borderSubtle,
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: scheme.inverseSurface,
+          borderRadius: BorderRadius.circular(t.radius.sm),
+        ),
+        textStyle: text.bodySmall.copyWith(color: scheme.onInverseSurface),
+        waitDuration: const Duration(milliseconds: 300),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: c.surfaceOverlay,
+        surfaceTintColor: Colors.transparent,
+        textStyle: text.body.copyWith(color: c.textPrimary),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radius.md),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: c.surfaceDefault,
+        indicatorColor: c.interactivePrimaryTonalBg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => text.caption.copyWith(
+            color: states.contains(WidgetState.selected)
+                ? c.interactivePrimary
+                : c.textSecondary,
+          ),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? c.interactivePrimary
+                : c.iconPrimary,
+          ),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: c.interactivePrimary,
+        foregroundColor: c.textOnColor,
+        elevation: 2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radius.lg),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          textStyle: WidgetStatePropertyAll(text.label),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? c.textOnColor
+                : c.textPrimary,
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? c.interactivePrimary
+                : c.surfaceDefault,
+          ),
+          side: WidgetStatePropertyAll(BorderSide(color: c.borderSubtle)),
+        ),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: c.interactivePrimary,
+        selectionColor: c.interactivePrimary.withValues(alpha: 0.3),
+        selectionHandleColor: c.interactivePrimary,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.android: ZoomPageTransitionsBuilder(),
+        },
       ),
     );
   }

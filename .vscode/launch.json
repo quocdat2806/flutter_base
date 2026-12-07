@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "customer_support (dev)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/customer_support",
+      "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=env/dev.json"]
+    },
+    {
+      "name": "patient (dev)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/patient",
+      "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=env/dev.json"]
+    }
+  ]
+}

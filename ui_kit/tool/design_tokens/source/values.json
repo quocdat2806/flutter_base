@@ -1,0 +1,368 @@
+{
+  "meta": {
+    "source": "Figma Vietlife-Design-system export 2026-10-04 (vietlife-tokens SCSS)",
+    "theme": "mobile"
+  },
+  "spacing": {
+    "0": 0,
+    "12": 2,
+    "25": 4,
+    "37": 6,
+    "50": 8,
+    "75": 12,
+    "100": 16,
+    "150": 20,
+    "200": 24,
+    "250": 28,
+    "300": 32,
+    "350": 36,
+    "400": 40,
+    "450": 44,
+    "500": 48,
+    "550": 52,
+    "600": 56,
+    "650": 60,
+    "700": 64,
+    "750": 68,
+    "800": 72,
+    "850": 76,
+    "900": 80,
+    "950": 84,
+    "1000": 88,
+    "1050": 92,
+    "1100": 96,
+    "1150": 100,
+    "1200": 104,
+    "1600": 128
+  },
+  "radius": {
+    "0": 0,
+    "25": 4,
+    "37": 6,
+    "50": 8,
+    "75": 12,
+    "100": 16,
+    "200": 24,
+    "175": 28,
+    "300": 32,
+    "400": 40,
+    "500": 48,
+    "600": 56,
+    "700": 64,
+    "800": 72,
+    "900": 80,
+    "1000": 88,
+    "1100": 96
+  },
+  "radiusFull": 999,
+  "fontFamily": "Roboto",
+  "typography": {
+    "mobile-heading": {
+      "weight": 600,
+      "size": 22,
+      "lineHeight": 28,
+      "letterSpacing": 0
+    },
+    "mobile-title": {
+      "weight": 600,
+      "size": 18,
+      "lineHeight": 23.4,
+      "letterSpacing": 0
+    },
+    "mobile-body": {
+      "weight": 400,
+      "size": 16,
+      "lineHeight": 24,
+      "letterSpacing": 0
+    },
+    "mobile-body-emphasis": {
+      "weight": 500,
+      "size": 16,
+      "lineHeight": 24,
+      "letterSpacing": 0
+    },
+    "mobile-body-small": {
+      "weight": 400,
+      "size": 14,
+      "lineHeight": 21,
+      "letterSpacing": 0
+    },
+    "mobile-body-small-emphasis": {
+      "weight": 500,
+      "size": 14,
+      "lineHeight": 21,
+      "letterSpacing": 0
+    },
+    "mobile-label": {
+      "weight": 500,
+      "size": 16,
+      "lineHeight": 24,
+      "letterSpacing": 0
+    },
+    "mobile-label-emphasis": {
+      "weight": 600,
+      "size": 16,
+      "lineHeight": 24,
+      "letterSpacing": 0
+    },
+    "mobile-label-small": {
+      "weight": 500,
+      "size": 13,
+      "lineHeight": 18.2,
+      "letterSpacing": 0.1
+    },
+    "mobile-caption": {
+      "weight": 400,
+      "size": 12,
+      "lineHeight": 16.8,
+      "letterSpacing": 0.2
+    },
+    "mobile-number-heading-numeric": {
+      "weight": 500,
+      "size": 24,
+      "lineHeight": 31,
+      "letterSpacing": 0
+    },
+    "mobile-number-body-numeric": {
+      "weight": 400,
+      "size": 16,
+      "lineHeight": 25,
+      "letterSpacing": 0
+    },
+    "mobile-number-label-numeric": {
+      "weight": 500,
+      "size": 16,
+      "lineHeight": 25,
+      "letterSpacing": 0.1
+    },
+    "mobile-number-caption-numeric": {
+      "weight": 400,
+      "size": 12,
+      "lineHeight": 17,
+      "letterSpacing": 0.2
+    },
+    "mobile-number-body-code": {
+      "weight": 400,
+      "size": 16,
+      "lineHeight": 26,
+      "letterSpacing": 0
+    },
+    "mobile-number-caption-code": {
+      "weight": 400,
+      "size": 12,
+      "lineHeight": 17,
+      "letterSpacing": 0
+    }
+  },
+  "shadow": {
+    "light": {
+      "0": [
+        {
+          "dx": 0,
+          "dy": 0,
+          "blur": 0,
+          "spread": 1,
+          "color": "14000000"
+        }
+      ],
+      "1": [
+        {
+          "dx": 0,
+          "dy": 1,
+          "blur": 2,
+          "spread": 0,
+          "color": "0F000000"
+        },
+        {
+          "dx": 0,
+          "dy": 1,
+          "blur": 3,
+          "spread": -1,
+          "color": "0A000000"
+        }
+      ],
+      "2": [
+        {
+          "dx": 0,
+          "dy": 2,
+          "blur": 4,
+          "spread": 0,
+          "color": "14000000"
+        },
+        {
+          "dx": 0,
+          "dy": 4,
+          "blur": 8,
+          "spread": -2,
+          "color": "0F000000"
+        }
+      ],
+      "3": [
+        {
+          "dx": 0,
+          "dy": 4,
+          "blur": 8,
+          "spread": 0,
+          "color": "1A000000"
+        },
+        {
+          "dx": 0,
+          "dy": 8,
+          "blur": 16,
+          "spread": -4,
+          "color": "14000000"
+        }
+      ],
+      "4": [
+        {
+          "dx": 0,
+          "dy": 8,
+          "blur": 16,
+          "spread": 0,
+          "color": "1F000000"
+        },
+        {
+          "dx": 0,
+          "dy": 16,
+          "blur": 32,
+          "spread": -8,
+          "color": "1A000000"
+        }
+      ],
+      "5": [
+        {
+          "dx": 0,
+          "dy": 12,
+          "blur": 24,
+          "spread": 0,
+          "color": "24000000"
+        },
+        {
+          "dx": 0,
+          "dy": 20,
+          "blur": 40,
+          "spread": -10,
+          "color": "1F000000"
+        }
+      ]
+    },
+    "dark": {
+      "0": [
+        {
+          "dx": 0,
+          "dy": 0,
+          "blur": 0,
+          "spread": 1,
+          "color": "0FFFFFFF"
+        }
+      ],
+      "1": [
+        {
+          "dx": 0,
+          "dy": 1,
+          "blur": 2,
+          "spread": 0,
+          "color": "66000000"
+        }
+      ],
+      "2": [
+        {
+          "dx": 0,
+          "dy": 2,
+          "blur": 4,
+          "spread": 0,
+          "color": "80000000"
+        }
+      ],
+      "3": [
+        {
+          "dx": 0,
+          "dy": 4,
+          "blur": 8,
+          "spread": 0,
+          "color": "8F000000"
+        }
+      ],
+      "4": [
+        {
+          "dx": 0,
+          "dy": 8,
+          "blur": 16,
+          "spread": 0,
+          "color": "A3000000"
+        }
+      ],
+      "5": [
+        {
+          "dx": 0,
+          "dy": 12,
+          "blur": 24,
+          "spread": 0,
+          "color": "B3000000"
+        }
+      ]
+    }
+  },
+  "inset": {
+    "light": {
+      "0": null,
+      "1": null,
+      "2": null,
+      "3": null,
+      "4": null,
+      "5": null
+    },
+    "dark": {
+      "0": null,
+      "1": {
+        "color": "0AFFFFFF",
+        "width": 1
+      },
+      "2": null,
+      "3": null,
+      "4": {
+        "color": "12FFFFFF",
+        "width": 1
+      },
+      "5": {
+        "color": "14FFFFFF",
+        "width": 1
+      }
+    }
+  },
+  "spacingNames": {
+    "none": 0,
+    "xxs": 12,
+    "xs": 25,
+    "sm": 50,
+    "md": 100,
+    "lg": 200,
+    "xl": 300,
+    "xxl": 400
+  },
+  "radiusNames": {
+    "none": 0,
+    "sm": 25,
+    "md": 50,
+    "lg": 75,
+    "xl": 100
+  },
+  "typographyAccessors": {
+    "heading": "mobile-heading",
+    "title": "mobile-title",
+    "body": "mobile-body",
+    "bodyEmphasis": "mobile-body-emphasis",
+    "bodySmall": "mobile-body-small",
+    "bodySmallEmphasis": "mobile-body-small-emphasis",
+    "label": "mobile-label",
+    "labelEmphasis": "mobile-label-emphasis",
+    "labelSmall": "mobile-label-small",
+    "caption": "mobile-caption",
+    "numberHeadingNumeric": "mobile-number-heading-numeric",
+    "numberBodyNumeric": "mobile-number-body-numeric",
+    "numberLabelNumeric": "mobile-number-label-numeric",
+    "numberCaptionNumeric": "mobile-number-caption-numeric",
+    "numberBodyCode": "mobile-number-body-code",
+    "numberCaptionCode": "mobile-number-caption-code"
+  }
+}

@@ -5,6 +5,8 @@ import 'package:auth/auth.dart';
 import 'package:core/core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:storage/storage.dart';
@@ -50,8 +52,7 @@ abstract class AppBootstrap {
   AuthEndpoints get authEndpoints => const AuthEndpoints();
 
   /// Login backend. Override for SSO, badge or PIN login.
-  AuthApi createAuthApi(ApiClient api) =>
-      RestAuthApi(api, endpoints: authEndpoints);
+  AuthApi createAuthApi(ApiClient api) => RestAuthApi(api, endpoints: authEndpoints);
 
   /// Cache backend. Default keeps data in memory only; an app that must work
   /// offline would need its own (encrypted) store.
@@ -101,9 +102,7 @@ abstract class AppBootstrap {
 
   /// Analytics backends, read after [onInit] so vendor SDKs are initialised.
   /// Default: print events outside release builds.
-  List<AnalyticsProvider> get analyticsProviders => [
-    if (!kReleaseMode) LoggerAnalyticsProvider(log),
-  ];
+  List<AnalyticsProvider> get analyticsProviders => [if (!kReleaseMode) LoggerAnalyticsProvider(log)];
 
   /// Crash backends (e.g. a Crashlytics adapter), read after [onInit].
   /// Uncaught errors are always logged in debug, so the default is none.
@@ -115,7 +114,12 @@ abstract class AppBootstrap {
   Future<void> run(AppConfig config) async {
     await runZonedGuarded(() async {
       WidgetsFlutterBinding.ensureInitialized();
-
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
+      await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+      SystemChrome.setSystemUIOverlayStyle(
+        const SystemUiOverlayStyle(statusBarColor: Colors.transparent, systemNavigationBarColor: Colors.transparent),
+      );
       // Logs may contain health data: never log in release builds.
       AppLogger.init(enabled: !kReleaseMode);
       Bloc.observer = AppBlocObserver(crash: _crash);
@@ -128,18 +132,12 @@ abstract class AppBootstrap {
         ..registerSingleton(_crash);
 
       // Bugs that code turned into a Failure (e.g. RepositoryMixin.safeCall).
-      UnexpectedErrors.handler = (error, stack) =>
-          unawaited(_crash.recordError(error, stack));
+      UnexpectedErrors.handler = (error, stack) => unawaited(_crash.recordError(error, stack));
 
       FlutterError.onError = (details) {
         onFlutterError(details);
         unawaited(
-          _crash.recordError(
-            details.exception,
-            details.stack,
-            reason: details.context?.toString(),
-            fatal: true,
-          ),
+          _crash.recordError(details.exception, details.stack, reason: details.context?.toString(), fatal: true),
         );
       };
       PlatformDispatcher.instance.onError = (error, stack) {

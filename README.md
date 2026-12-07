@@ -9,6 +9,38 @@ plugins/    Flutter plugins bridging native code
 
 Uses Dart pub workspaces + melos (config lives in the root `pubspec.yaml`).
 
+## Hướng dẫn dùng packages trong app con
+
+Mỗi package có một file hướng dẫn riêng, viết theo góc nhìn của app (khai báo, việc app phải làm, ví dụ lấy từ `apps/customer_support` và `apps/patient`):
+
+| Package | Dùng khi | Hướng dẫn |
+|---|---|---|
+| `app_core` | Khởi động app (`AppBootstrap`), DI (`getIt`, `DIModule`), `SessionBloc` / `LoginBloc`, redirect cho `go_router` | [docs/packages/app_core.md](docs/packages/app_core.md) |
+| `core` | `AppConfig`, `AsyncResult` / `Failure`, câu lỗi, `PageLoadState`, `log` | [docs/packages/core.md](docs/packages/core.md) |
+| `repositories` | Model + repository dùng chung của backend (identity, facility, appointment, billing) | [docs/packages/repositories.md](docs/packages/repositories.md) |
+| `api_client` | Viết repository riêng của app, thêm interceptor | [docs/packages/api_client.md](docs/packages/api_client.md) |
+| `auth` | Endpoint đăng nhập, credentials (mật khẩu / OTP) | [docs/packages/auth.md](docs/packages/auth.md) |
+| `storage` | Lưu cài đặt, dữ liệu nhạy cảm, DB cục bộ | [docs/packages/storage.md](docs/packages/storage.md) |
+| `telemetry` | Analytics, crash reporting, cắm Firebase / Sentry | [docs/packages/telemetry.md](docs/packages/telemetry.md) |
+| `utils` | Validator, format SĐT / ngày / tiền, debounce | [docs/packages/utils.md](docs/packages/utils.md) |
+| `ui_kit` | Theme, token, asset, component, field form | [docs/packages/ui_kit.md](docs/packages/ui_kit.md) |
+| `booking_ui` | Chọn giờ khám, badge trạng thái lịch hẹn, luồng đặt lịch | [docs/packages/booking_ui.md](docs/packages/booking_ui.md) |
+
+### Thứ tự đọc khi tạo app mới
+
+1. Khai báo package trong `apps/<app>/pubspec.yaml` (chỉ tên, không version — workspace tự resolve) và thêm app vào `workspace:` ở `pubspec.yaml` root.
+2. [app_core.md](docs/packages/app_core.md): viết `XxxBootstrap extends AppBootstrap` trong `main.dart`.
+3. [repositories.md](docs/packages/repositories.md): đăng ký lỗi, interceptor, repository dùng chung trong `DIModule`.
+4. [ui_kit.md](docs/packages/ui_kit.md): theme + `InAppKeyboardHost`.
+5. Còn lại tra theo nhu cầu.
+
+### Code nào đặt ở đâu
+
+- Chỉ một app dùng → trong `apps/<app>/lib/features/<feature>/`.
+- Nhiều app cùng backend dùng (model, repository, mã lỗi) → `packages/repositories`; widget nghiệp vụ đặt lịch → `packages/booking_ui`.
+- Widget thuần giao diện, không biết model → `ui_kit`.
+- Package không bao giờ import app.
+
 ## Setup
 
 ```bash

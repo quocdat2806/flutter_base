@@ -152,6 +152,7 @@ void main() {
     test('common fields only, id as string, lenient dates', () {
       final AppUser user = UserModel.fromJson({
         'id': 'u-7',
+        'staffId': '12',
         'fullName': 'A',
         'role': 'CSKH',
         'dob': '01/05/1990',
@@ -162,6 +163,9 @@ void main() {
       });
       expect((user.id, user.fullName, user.role), ('u-7', 'A', 'CSKH'));
       final model = user as UserModel;
+      expect(model.staffId, 12); // "12" → 12
+      expect(UserModel.fromJson({'staffId': 7}).staffId, 7);
+      expect(UserModel.fromJson({}).staffId, isNull);
       expect(model.dob, DateTime(1990, 5, 1));
       expect(model.createdAt, DateTime.utc(2026, 1, 1, 8));
       expect(UserModel.fromJson({'id': 7}).id, '7'); // normalised

@@ -8,6 +8,7 @@ part of 'user_model.dart';
 
 _UserModel _$UserModelFromJson(Map<String, dynamic> json) => _UserModel(
   id: _idFromJson(json['id']),
+  staffId: const LenientIntConverter().fromJson(json['staffId']),
   keycloakUserId: json['keycloakUserId'] as String?,
   username: json['username'] as String?,
   userType: json['userType'] as String?,
@@ -26,6 +27,7 @@ _UserModel _$UserModelFromJson(Map<String, dynamic> json) => _UserModel(
 Map<String, dynamic> _$UserModelToJson(_UserModel instance) =>
     <String, dynamic>{
       'id': instance.id,
+      'staffId': const LenientIntConverter().toJson(instance.staffId),
       'keycloakUserId': instance.keycloakUserId,
       'username': instance.username,
       'userType': instance.userType,

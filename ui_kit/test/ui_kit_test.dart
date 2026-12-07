@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -19,9 +21,7 @@ void main() {
     });
   });
 
-  testWidgets('every component renders in light and dark without errors', (
-    tester,
-  ) async {
+  testWidgets('every component renders in light and dark without errors', (tester) async {
     tester.view.physicalSize = const Size(1080, 4000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -33,88 +33,14 @@ void main() {
           Column(
             children: [
               for (final v in AppButtonVariant.values)
-                AppButton(
-                  label: v.name,
-                  variant: v,
-                  onPressed: () {},
-                  icon: Icons.add,
-                ),
-              const AppButton(
-                label: 'loading',
-                onPressed: null,
-                isLoading: true,
-              ),
+                AppButton(label: v.name, variant: v, onPressed: () {}, icon: Icons.add),
+              const AppButton(label: 'loading', onPressed: null, isLoading: true),
               for (final v in AppIconButtonVariant.values)
-                AppIconButton(
-                  icon: Icons.favorite,
-                  variant: v,
-                  onPressed: () {},
-                ),
-              const AppTextField(label: 'Tên'),
-              AppCheckbox(value: true, onChanged: (_) {}, label: 'Đồng ý'),
-              AppRadioGroup<int>(
-                value: 1,
-                onChanged: (_) {},
-                options: const [
-                  AppRadioOption(value: 1, label: 'A'),
-                  AppRadioOption(value: 2, label: 'B'),
-                ],
-              ),
-              AppSwitch(
-                value: true,
-                onChanged: (_) {},
-                label: 'Thông báo',
-                showIcon: true,
-              ),
+                AppIconButton(icon: Icons.favorite, variant: v, onPressed: () {}),
               const AppBadge(count: 120, child: Icon(Icons.mail)),
-              for (final tone in AppTone.values)
-                AppStatusBadge(label: tone.name, tone: tone),
-              const AppImage(null, width: 40, height: 40),
-              const AppIcon(Icons.home),
-              const AppDivider(inset: true),
-              const AppAvatar(name: 'Nguyễn Văn An'),
-              const AppLoading(message: 'Đang tải'),
-              const AppLoading.linear(),
-              const AppOtpInput(autofocus: false),
-              const AppSearchBar(),
-              AppDropdown<int>(
-                label: 'Chọn',
-                value: 1,
-                onChanged: (_) {},
-                items: const [AppDropdownItem(value: 1, label: 'Một')],
-              ),
-              const AppListTile(
-                title: 'Hồ sơ',
-                leadingIcon: Icons.person,
-                showChevron: true,
-              ),
+              for (final tone in AppTone.values) AppStatusBadge(label: tone.name, tone: tone),
+              const AppListTile(title: 'Hồ sơ', leadingIcon: Icons.person, showChevron: true),
               const SizedBox(height: 300, child: AppEmptyState(title: 'Trống')),
-              const AppPhoneInput(),
-              for (final v in AppCardVariant.values)
-                AppCard(variant: v, child: const Text('card')),
-              const SizedBox(
-                width: 200,
-                child: AppProductCard(
-                  name: 'Vitamin C 500mg',
-                  price: '120.000 ₫',
-                  originalPrice: '150.000 ₫',
-                  tag: '-20%',
-                ),
-              ),
-              AppOrderCard(
-                code: '#DH001',
-                statusLabel: 'Đã giao',
-                statusTone: AppTone.success,
-                date: '14/11/2026',
-                total: '320.000 ₫',
-                itemSummary: '3 sản phẩm',
-                actions: [
-                  AppButton.outlined(label: 'Mua lại', onPressed: () {}),
-                ],
-              ),
-              const FadeInAnimation(child: Text('fade')),
-              const SlideInAnimation(child: Text('slide')),
-              const ScaleInAnimation(child: Text('scale')),
             ],
           ),
         ),
@@ -125,114 +51,13 @@ void main() {
     }
   });
 
-  testWidgets('AppButton shows spinner and ignores taps while loading', (
-    tester,
-  ) async {
+  testWidgets('AppButton shows spinner and ignores taps while loading', (tester) async {
     var taps = 0;
-    await tester.pumpWidget(
-      _app(AppButton(label: 'Gửi', onPressed: () => taps++, isLoading: true)),
-    );
+    await tester.pumpWidget(_app(AppButton(label: 'Gửi', onPressed: () => taps++, isLoading: true)));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Gửi'), findsNothing);
     await tester.tap(find.byType(FilledButton));
     expect(taps, 0);
-  });
-
-  testWidgets('AppTextField password toggle', (tester) async {
-    await tester.pumpWidget(
-      _app(const AppTextField(label: 'Mật khẩu', obscureText: true)),
-    );
-    EditableText field() => tester.widget(find.byType(EditableText));
-    expect(field().obscureText, isTrue);
-    await tester.tap(find.byIcon(Icons.visibility_outlined));
-    await tester.pump();
-    expect(field().obscureText, isFalse);
-  });
-
-  testWidgets('AppCheckbox label toggles value', (tester) async {
-    bool? value = false;
-    await tester.pumpWidget(
-      _app(
-        StatefulBuilder(
-          builder: (context, setState) => AppCheckbox(
-            value: value,
-            label: 'Đồng ý điều khoản',
-            onChanged: (v) => setState(() => value = v),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('Đồng ý điều khoản'));
-    expect(value, isTrue);
-  });
-
-  testWidgets('AppRadioGroup selects tapped option', (tester) async {
-    int? value = 1;
-    await tester.pumpWidget(
-      _app(
-        StatefulBuilder(
-          builder: (context, setState) => AppRadioGroup<int>(
-            value: value,
-            onChanged: (v) => setState(() => value = v),
-            options: const [
-              AppRadioOption(value: 1, label: 'Nam'),
-              AppRadioOption(value: 2, label: 'Nữ'),
-            ],
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('Nữ'));
-    expect(value, 2);
-  });
-
-  testWidgets('AppOtpInput accepts digits only and completes', (tester) async {
-    String? completed;
-    await tester.pumpWidget(
-      _app(AppOtpInput(length: 4, onCompleted: (v) => completed = v)),
-    );
-    await tester.enterText(find.byType(TextField), '12a34');
-    await tester.pump();
-    expect(completed, '1234');
-    expect(find.text('3'), findsOneWidget);
-  });
-
-  testWidgets('AppForm only submits when valid', (tester) async {
-    var submitted = 0;
-    await tester.pumpWidget(
-      _app(
-        AppForm(
-          onSubmit: () => submitted++,
-          children: [
-            AppTextField(
-              label: 'Tên',
-              validator: (v) => (v ?? '').isEmpty ? 'Bắt buộc' : null,
-            ),
-          ],
-        ),
-      ),
-    );
-    await tester.tap(find.text('Tiếp tục'));
-    await tester.pump();
-    expect(submitted, 0);
-    expect(find.text('Bắt buộc'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextFormField), 'An');
-    await tester.tap(find.text('Tiếp tục'));
-    await tester.pump();
-    expect(submitted, 1);
-  });
-
-  testWidgets('AppAvatar shows initials from first and last name', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_app(const AppAvatar(name: 'nguyễn văn an')));
-    expect(find.text('NA'), findsOneWidget);
-  });
-
-  test('AppPhoneInput.toE164', () {
-    expect(AppPhoneInput.toE164('0912 345 678'), '+84912345678');
-    expect(AppPhoneInput.toE164('912345678'), '+84912345678');
   });
 
   testWidgets('AppDialog.confirm returns true on confirm', (tester) async {
@@ -241,8 +66,7 @@ void main() {
       _app(
         Builder(
           builder: (context) => TextButton(
-            onPressed: () async =>
-                result = await AppDialog.confirm(context, title: 'Xoá?'),
+            onPressed: () async => result = await AppDialog.confirm(context, title: 'Xoá?'),
             child: const Text('open'),
           ),
         ),
@@ -259,10 +83,8 @@ void main() {
     await tester.pumpWidget(
       _app(
         Builder(
-          builder: (context) => TextButton(
-            onPressed: () => AppSnackbar.success(context, 'Đã lưu'),
-            child: const Text('go'),
-          ),
+          builder: (context) =>
+              TextButton(onPressed: () => AppSnackbar.success(context, 'Đã lưu'), child: const Text('go')),
         ),
       ),
     );
@@ -281,16 +103,15 @@ void main() {
           bottomNavigationBar: AppBottomNav(
             currentIndex: 0,
             onTap: (i) => tapped = i,
-            items: const [
+            items: [
               AppNavItem(
-                icon: Icons.home_outlined,
-                selectedIcon: Icons.home,
                 label: 'Trang chủ',
+                iconBuilder: (context, color) => Icon(Icons.home, color: color),
               ),
               AppNavItem(
-                icon: Icons.notifications_outlined,
                 label: 'Thông báo',
                 badgeCount: 3,
+                iconBuilder: (context, color) => Icon(Icons.notifications, color: color),
               ),
             ],
           ),
@@ -300,40 +121,12 @@ void main() {
     await tester.tap(find.text('Thông báo'));
     expect(tapped, 1);
     expect(find.text('3'), findsWidgets);
-  });
-
-  testWidgets('AppDrawer renders items with badges', (tester) async {
-    int? selected;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light(),
-        home: Scaffold(
-          body: AppDrawer(
-            selectedIndex: 0,
-            onSelected: (i) => selected = i,
-            sections: const [
-              AppDrawerSection(
-                items: [
-                  AppDrawerItem(
-                    icon: Icons.inbox,
-                    label: 'Hộp thư',
-                    badge: '24',
-                  ),
-                ],
-              ),
-              AppDrawerSection(
-                title: 'Khác',
-                items: [AppDrawerItem(icon: Icons.settings, label: 'Cài đặt')],
-              ),
-            ],
-          ),
-        ),
-      ),
+    // Selected item: primary block, filled icon.
+    expect(find.byIcon(Icons.home), findsOneWidget);
+    final selected = tester.widget<Material>(
+      find.ancestor(of: find.text('Trang chủ'), matching: find.byType(Material)).first,
     );
-    expect(tester.takeException(), isNull);
-    expect(find.text('24'), findsOneWidget);
-    await tester.tap(find.text('Cài đặt'));
-    expect(selected, 1);
+    expect(selected.color, AppTokens.light.color.interactivePrimary);
   });
 
   testWidgets('AppBrandHeader shows title, back and actions', (tester) async {
@@ -346,9 +139,7 @@ void main() {
           subtitle: 'Xin chào',
           showBack: true,
           onBack: () => backs++,
-          actions: [
-            IconButton(onPressed: () {}, icon: const Icon(Icons.search)),
-          ],
+          actions: [IconButton(onPressed: () {}, icon: const Icon(Icons.search))],
           child: const Text('body'),
         ),
       ),
@@ -371,9 +162,7 @@ void main() {
     expect(find.byIcon(Icons.arrow_back), findsNothing);
   });
 
-  testWidgets('AppLoginForm validates then submits trimmed username', (
-    tester,
-  ) async {
+  testWidgets('AppLoginForm validates then submits trimmed username', (tester) async {
     (String, String)? submitted;
     await tester.pumpWidget(
       MaterialApp(
@@ -396,9 +185,89 @@ void main() {
     expect(find.text('Bắt buộc'), findsOneWidget);
     expect(submitted, isNull);
 
-    await tester.enterText(find.byType(TextFormField).first, ' 0912345678 ');
-    await tester.enterText(find.byType(TextFormField).last, 'secret');
+    await tester.enterText(find.byType(EditableText).first, ' 0912345678 ');
+    await tester.enterText(find.byType(EditableText).last, 'secret');
     await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
     expect(submitted, ('0912345678', 'secret'));
+  });
+
+  test('AppAssets paths exist in ui_kit/assets', () {
+    for (final path in [
+      AppImages.background,
+      AppImages.launchIcon,
+      AppImages.logo,
+      AppImages.onboarding,
+      AppImages.otp,
+      AppSvgs.home,
+      AppSvgs.calendar,
+      AppSvgs.notification,
+      AppSvgs.notiHeader,
+      AppSvgs.userSquare,
+    ]) {
+      expect(File(path).existsSync(), isTrue, reason: path);
+    }
+  });
+
+  test('token text styles use the bundled font', () {
+    expect(AppTokens.light.text.body.fontFamily, 'packages/ui_kit/Roboto');
+    expect(AppTheme.light().textTheme.bodyLarge?.fontFamily, 'packages/ui_kit/Roboto');
+  });
+
+  test('empty-field label is light, floating label is emphasised', () {
+    final theme = AppTheme.light();
+    final t = AppTokens.light;
+    final input = theme.inputDecorationTheme;
+    final resting = WidgetStateProperty.resolveAs(input.labelStyle!, {});
+    final floating = WidgetStateProperty.resolveAs(input.floatingLabelStyle!, {});
+    expect(resting.fontWeight, FontWeight.w400);
+    expect(resting.color, t.color.inputPlaceholder);
+    expect(floating.fontWeight, FontWeight.w500);
+    expect(floating.color, t.color.inputLabel);
+  });
+
+  testWidgets('AppPickerField picks, clears, follows loading, pages', (tester) async {
+    String? value;
+    var more = 0;
+    Widget field(List<String> items, {bool loading = false}) => MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, setState) => AppPickerField<String>(
+            label: 'Bác sĩ',
+            items: items,
+            isLoading: loading,
+            hasMore: true,
+            onLoadMore: () => more++,
+            itemTitle: (s) => s,
+            value: value,
+            onChanged: (v) => setState(() => value = v),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(field(const [], loading: true));
+    await tester.tap(find.byType(InputDecorator));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    // Items arrive while the sheet is open.
+    await tester.pumpWidget(field([for (var i = 0; i < 40; i++) 'BS $i']));
+    await tester.pumpAndSettle();
+    expect(find.text('BS 0'), findsOneWidget);
+
+    await tester.drag(find.text('BS 3'), const Offset(0, -3000));
+    // The footer spinner (more pages) never settles.
+    await tester.pump(const Duration(seconds: 1));
+    expect(more, greaterThan(0));
+
+    await tester.tap(find.text('BS 39'));
+    await tester.pumpAndSettle();
+    expect(value, 'BS 39');
+    expect(find.text('BS 39'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+    expect(value, isNull);
   });
 }

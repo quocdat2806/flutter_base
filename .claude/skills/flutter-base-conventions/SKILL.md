@@ -213,6 +213,25 @@ Một feature không import feature của **app khác**; thứ dùng chung đưa
 - Log bằng `log.d/i/w/e` của `core`; không log token, mật khẩu, OTP, dữ liệu hồ sơ khám. Bootstrap tắt log ở release.
 - Telemetry (`packages/telemetry/README.md`): dùng `getIt<AnalyticsService>()` / `getIt<CrashReportingService>()`, gọi bằng `unawaited(...)`. Vendor (Firebase, Sentry) là adapter trong app, cắm qua `analyticsProviders` / `crashReporters` của bootstrap. User id chỉ là id ẩn danh; event/param không chứa text người dùng gõ hay dữ liệu sức khoẻ.
 
+## 7.1. Điều hướng (go_router + go_router_builder)
+
+- Mỗi app một `lib/app/routes.dart` (typed route, `part 'routes.g.dart'` ⇒ `$appRoutes`) và `lib/app/router.dart`
+  (`GoRouter(navigatorKey: rootNavigatorKey, routes: $appRoutes, redirect:, refreshListenable: StreamListenable(session.stream))`).
+  Cây route / shell / guard riêng app không đưa vào package.
+- **Id nằm trong path** (`/appointments/:id`), tuỳ chọn trong query. Màn tự tải theo id; `$extra` (nullable) chỉ để hiện
+  dữ liệu sẵn có trong lúc tải. Không truyền `Map`, callback hay object bắt buộc qua `extra`.
+- Điều hướng bằng class route: `AppointmentDetailRoute(id: a.id, $extra: a).push(context)`, `const HomeRoute().go(context)`.
+  Không dùng chuỗi đường dẫn, không `Navigator.push(MaterialPageRoute)`, không lớp bọc kiểu `AppNavigator`.
+- Kết quả trả về qua `pop`: `await XRoute(...).push<Result>(context)` … `Navigator.of(context).pop(result)`.
+- Đường dẫn phân cấp; route con phải che thanh tab thì `static final $parentNavigatorKey = rootNavigatorKey`.
+  Route con tĩnh (`filter`) khai báo trước route tham số (`:id`).
+- Chặn đăng nhập trong `redirect` bằng `sessionRedirect` của `app_core` (route công khai qua `publicPaths`, `from` để quay
+  lại sau đăng nhập, chỉ nhận `from` là đường dẫn trong app). Guard riêng app (consent, quyền) nối sau khi nó trả `null`.
+  Không chặn ở nút bấm.
+- Builder của route chỉ tạo bloc (`BlocProvider(create: ...)`) và trả trang; không đọc session, không log.
+  `debugLogDiagnostics: kDebugMode`, có `errorBuilder` cho đường dẫn lạ / tham số sai.
+- Test: unit test `redirect`; widget test mở thẳng đường dẫn sâu (`router.go('/appointments/42')`).
+
 ## 8. Test
 
 - Mỗi bloc / repository mới có test. Fake implement interface (`class _FakeRepo implements XxxRepository`).

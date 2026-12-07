@@ -11,6 +11,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  vector_graphics: ^1.2.0
+  reactive_forms: ^18.2.2
+  intl: ^0.20.3
+  utils:
 
 dev_dependencies:
   flutter_test:
@@ -22,6 +26,30 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  # Shared brand assets; use with `package: 'ui_kit'` (see AppAssets).
+  # `assets/svgs-src/` holds the SVG sources of the .vec files, not bundled.
+  assets:
+    - assets/images/
+    - assets/svgs/
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-ExtraLight.ttf
+          weight: 200
+        - asset: assets/fonts/Roboto-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Roboto-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Roboto-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Roboto-Black.ttf
+          weight: 900
 
   # To add assets to your package, add an assets section, like this:
   # assets:

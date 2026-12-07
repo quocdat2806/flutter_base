@@ -17,7 +17,7 @@ export 'token_typography.dart';
 /// dữ liệu nằm ở `generated/token_data.dart`, dự án khác thay file đó.
 ///
 /// Mọi màu / khoảng cách / bo góc / chữ / shadow đều đi qua đây, không rải rác
-/// `Color(0x...)`, số magic hay `AppTypography` nữa:
+/// `Color(0x...)` hay số magic nữa:
 ///
 /// ```dart
 /// final t = context.tokens;

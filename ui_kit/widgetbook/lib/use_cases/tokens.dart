@@ -78,7 +78,7 @@ class _ColorsPage extends StatelessWidget {
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: bg,
-                    borderRadius: AppRadius.smAll,
+                    borderRadius: BorderRadius.circular(context.tokens.radius.md),
                   ),
                   child: Text(
                     name,
@@ -135,27 +135,28 @@ class _SpacingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    const spacing = {
-      'xxs': AppSpacing.xxs,
-      'xs': AppSpacing.xs,
-      'sm': AppSpacing.sm,
-      'md': AppSpacing.md,
-      'lg': AppSpacing.lg,
-      'xl': AppSpacing.xl,
-      'xxl': AppSpacing.xxl,
-      'xxxl': AppSpacing.xxxl,
+    final t = context.tokens;
+    final spacing = {
+      'none': t.space.none,
+      'xxs': t.space.xxs,
+      'xs': t.space.xs,
+      'sm': t.space.sm,
+      'md': t.space.md,
+      'lg': t.space.lg,
+      'xl': t.space.xl,
+      'xxl': t.space.xxl,
     };
-    const radius = {
-      'extraSmall': AppRadius.extraSmall,
-      'small': AppRadius.small,
-      'medium': AppRadius.medium,
-      'large': AppRadius.large,
-      'extraLarge': AppRadius.extraLarge,
-      'full': AppRadius.full,
+    final radius = {
+      'sm': t.radius.sm,
+      'md': t.radius.md,
+      'lg': t.radius.lg,
+      'xl': t.radius.xl,
+      '28': t.radius(175),
+      'full': t.radius.full,
     };
     return Showcase(
       children: [
-        Text('Spacing (4dp grid)', style: context.textTheme.titleMedium),
+        Text('Spacing', style: context.textTheme.titleMedium),
         for (final e in spacing.entries)
           Row(
             children: [
@@ -166,7 +167,7 @@ class _SpacingPage extends StatelessWidget {
               Container(width: e.value, height: 16, color: c.primary),
             ],
           ),
-        Text('Radius (M3 shape scale)', style: context.textTheme.titleMedium),
+        Text('Radius', style: context.textTheme.titleMedium),
         Wrap(
           spacing: 16,
           runSpacing: 16,
@@ -198,29 +199,22 @@ class _ElevationPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const levels = [
-      AppShadows.none,
-      AppShadows.level1,
-      AppShadows.level2,
-      AppShadows.level3,
-      AppShadows.level4,
-      AppShadows.level5,
-    ];
+    final t = context.tokens;
     return Showcase(
       children: [
         Wrap(
           spacing: 24,
           runSpacing: 24,
           children: [
-            for (var i = 0; i < levels.length; i++)
+            for (var i = 0; i <= 5; i++)
               Container(
                 width: 120,
                 height: 80,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: context.colors.surfaceContainerLow,
-                  borderRadius: AppRadius.mdAll,
-                  boxShadow: levels[i],
+                  borderRadius: BorderRadius.circular(t.radius.md),
+                  boxShadow: t.shadow(i),
                 ),
                 child: Text('Level $i'),
               ),

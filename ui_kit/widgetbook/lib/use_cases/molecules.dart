@@ -7,93 +7,27 @@ import 'helpers.dart';
 final moleculesFolder = WidgetbookFolder(
   name: 'Molecules',
   children: [
-    component('AppOtpInput', {
-      'Playground': (context) {
+    component('AppPickerField', {
+      'Paged': (context) {
         final k = context.knobs;
-        return Center(
-          child: AppOtpInput(
-            key: UniqueKey(),
-            length: k.int.slider(
-              label: 'Length',
-              initialValue: 6,
-              min: 4,
-              max: 8,
+        return Stateful<String?>(
+          initial: null,
+          builder: (context, value, set) => Padding(
+            padding: const EdgeInsets.all(16),
+            child: AppPickerField<String>(
+              label: 'Chuyên khoa',
+              prefixIcon: Icons.medical_services_outlined,
+              searchable: k.boolean(label: 'Searchable', initialValue: true),
+              isLoading: k.boolean(label: 'Loading', initialValue: false),
+              hasMore: k.boolean(label: 'Has more', initialValue: true),
+              errorText: k.stringOrNull(label: 'Error', initialValue: null),
+              items: [for (var i = 1; i <= 30; i++) 'Chuyên khoa $i'],
+              itemTitle: (s) => s,
+              value: value,
+              onChanged: set,
+              onLoadMore: () {},
             ),
-            obscure: k.boolean(label: 'Obscure', initialValue: false),
-            hasError: k.boolean(label: 'Error', initialValue: false),
-            autofocus: false,
-            onCompleted: (v) => log('OTP completed: $v'),
           ),
-        );
-      },
-    }),
-    component('AppPhoneInput', {
-      'Default': (context) => Showcase(
-        children: [
-          AppPhoneInput(
-            dialCode: context.knobs.string(
-              label: 'Dial code',
-              initialValue: '+84',
-            ),
-            errorText: context.knobs.stringOrNull(
-              label: 'Error',
-              initialValue: null,
-            ),
-            onChanged: (v) => log('phone: ${AppPhoneInput.toE164(v)}'),
-          ),
-        ],
-      ),
-    }),
-    component('AppSearchBar', {
-      'Default': (context) => Showcase(
-        children: [
-          AppSearchBar(
-            hint: context.knobs.string(
-              label: 'Hint',
-              initialValue: 'Tìm bác sĩ, chuyên khoa',
-            ),
-            trailing: [
-              IconButton(icon: const Icon(Icons.tune), onPressed: () {}),
-            ],
-            onSubmitted: (v) => log('search: $v'),
-          ),
-        ],
-      ),
-    }),
-    component('AppDropdown', {
-      'Playground': (context) {
-        final k = context.knobs;
-        return Showcase(
-          children: [
-            Stateful<String?>(
-              initial: null,
-              builder: (context, value, set) => AppDropdown<String>(
-                label: k.string(label: 'Label', initialValue: 'Chuyên khoa'),
-                helperText: k.stringOrNull(label: 'Helper', initialValue: null),
-                prefixIcon: Icons.local_hospital_outlined,
-                enabled: k.boolean(label: 'Enabled', initialValue: true),
-                value: value,
-                onChanged: set,
-                items: const [
-                  AppDropdownItem(
-                    value: 'tm',
-                    label: 'Tim mạch',
-                    icon: Icons.favorite_outline,
-                  ),
-                  AppDropdownItem(
-                    value: 'nk',
-                    label: 'Nhi khoa',
-                    icon: Icons.child_care,
-                  ),
-                  AppDropdownItem(
-                    value: 'dl',
-                    label: 'Da liễu',
-                    icon: Icons.face_outlined,
-                  ),
-                ],
-              ),
-            ),
-          ],
         );
       },
     }),
@@ -108,11 +42,10 @@ final moleculesFolder = WidgetbookFolder(
               showChevron: true,
               onTap: () {},
             ),
-            const AppDivider(inset: true),
             AppListTile(
               title: 'BS. Lê Minh',
               subtitle: 'Tim mạch · 10 năm kinh nghiệm',
-              leading: const AppAvatar(name: 'Lê Minh'),
+              leading: const Icon(Icons.person),
               trailing: const AppStatusBadge(
                 label: 'Online',
                 tone: AppTone.success,
@@ -183,7 +116,7 @@ final moleculesFolder = WidgetbookFolder(
                   onPressed: () => AppDialog.custom<void>(
                     context,
                     title: 'Ghi chú',
-                    content: const AppTextField(label: 'Nội dung', maxLines: 3),
+                    content: const Text('Nội dung ghi chú'),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
@@ -193,31 +126,6 @@ final moleculesFolder = WidgetbookFolder(
                   ),
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    }),
-    component('AppBottomSheet', {
-      'Trigger': (context) => Showcase(
-        children: [
-          Builder(
-            builder: (context) => AppButton(
-              label: 'Mở bottom sheet',
-              onPressed: () => AppBottomSheet.show<void>(
-                context,
-                title: 'Chọn phương thức thanh toán',
-                builder: (context) => Column(
-                  children: [
-                    for (final m in ['Tiền mặt', 'Thẻ ngân hàng', 'Ví điện tử'])
-                      AppListTile(
-                        title: m,
-                        showChevron: true,
-                        onTap: () => Navigator.pop(context),
-                      ),
-                  ],
-                ),
-              ),
             ),
           ),
         ],

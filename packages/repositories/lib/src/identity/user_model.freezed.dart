@@ -17,7 +17,8 @@ T _$identity<T>(T value) => value;
 mixin _$UserModel {
 
 /// Backend id as a string, whether it arrives as `7` or `"7"`.
-@JsonKey(fromJson: _idFromJson) String? get id; String? get keycloakUserId; String? get username; String? get userType; String? get role; String get fullName; String get phone; String get email; String get avatar; String get gender; String get status;@LenientDateTimeConverter() DateTime? get dob;@LenientDateTimeConverter() DateTime? get createdAt; bool? get active;
+@JsonKey(fromJson: _idFromJson) String? get id;/// Staff id when the account is a CSKH/staff account.
+@LenientIntConverter() int? get staffId; String? get keycloakUserId; String? get username; String? get userType; String? get role; String get fullName; String get phone; String get email; String get avatar; String get gender; String get status;@LenientDateTimeConverter() DateTime? get dob;@LenientDateTimeConverter() DateTime? get createdAt; bool? get active;
 /// Create a copy of UserModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -31,20 +32,20 @@ $UserModelCopyWith<UserModel> get copyWith => _$UserModelCopyWithImpl<UserModel>
 @override
 bool operator ==(Object other) {
   final _this = this as UserModel;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserModel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.keycloakUserId, _this.keycloakUserId) || other.keycloakUserId == _this.keycloakUserId)&&(identical(other.username, _this.username) || other.username == _this.username)&&(identical(other.userType, _this.userType) || other.userType == _this.userType)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.avatar, _this.avatar) || other.avatar == _this.avatar)&&(identical(other.gender, _this.gender) || other.gender == _this.gender)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.dob, _this.dob) || other.dob == _this.dob)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.active, _this.active) || other.active == _this.active));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserModel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.staffId, _this.staffId) || other.staffId == _this.staffId)&&(identical(other.keycloakUserId, _this.keycloakUserId) || other.keycloakUserId == _this.keycloakUserId)&&(identical(other.username, _this.username) || other.username == _this.username)&&(identical(other.userType, _this.userType) || other.userType == _this.userType)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.avatar, _this.avatar) || other.avatar == _this.avatar)&&(identical(other.gender, _this.gender) || other.gender == _this.gender)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.dob, _this.dob) || other.dob == _this.dob)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.active, _this.active) || other.active == _this.active));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as UserModel;
-  return Object.hash(runtimeType,_this.id,_this.keycloakUserId,_this.username,_this.userType,_this.role,_this.fullName,_this.phone,_this.email,_this.avatar,_this.gender,_this.status,_this.dob,_this.createdAt,_this.active);
+  return Object.hash(runtimeType,_this.id,_this.staffId,_this.keycloakUserId,_this.username,_this.userType,_this.role,_this.fullName,_this.phone,_this.email,_this.avatar,_this.gender,_this.status,_this.dob,_this.createdAt,_this.active);
 }
 
 @override
 String toString() {
   final _this = this as UserModel;
-  return 'UserModel(id: ${_this.id}, keycloakUserId: ${_this.keycloakUserId}, username: ${_this.username}, userType: ${_this.userType}, role: ${_this.role}, fullName: ${_this.fullName}, phone: ${_this.phone}, email: ${_this.email}, avatar: ${_this.avatar}, gender: ${_this.gender}, status: ${_this.status}, dob: ${_this.dob}, createdAt: ${_this.createdAt}, active: ${_this.active})';
+  return 'UserModel(id: ${_this.id}, staffId: ${_this.staffId}, keycloakUserId: ${_this.keycloakUserId}, username: ${_this.username}, userType: ${_this.userType}, role: ${_this.role}, fullName: ${_this.fullName}, phone: ${_this.phone}, email: ${_this.email}, avatar: ${_this.avatar}, gender: ${_this.gender}, status: ${_this.status}, dob: ${_this.dob}, createdAt: ${_this.createdAt}, active: ${_this.active})';
 }
 
 
@@ -55,7 +56,7 @@ abstract mixin class $UserModelCopyWith<$Res>  {
   factory $UserModelCopyWith(UserModel value, $Res Function(UserModel) _then) = _$UserModelCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: _idFromJson) String? id, String? keycloakUserId, String? username, String? userType, String? role, String fullName, String phone, String email, String avatar, String gender, String status,@LenientDateTimeConverter() DateTime? dob,@LenientDateTimeConverter() DateTime? createdAt, bool? active
+@JsonKey(fromJson: _idFromJson) String? id,@LenientIntConverter() int? staffId, String? keycloakUserId, String? username, String? userType, String? role, String fullName, String phone, String email, String avatar, String gender, String status,@LenientDateTimeConverter() DateTime? dob,@LenientDateTimeConverter() DateTime? createdAt, bool? active
 });
 
 
@@ -72,10 +73,11 @@ class _$UserModelCopyWithImpl<$Res>
 
 /// Create a copy of UserModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? keycloakUserId = freezed,Object? username = freezed,Object? userType = freezed,Object? role = freezed,Object? fullName = null,Object? phone = null,Object? email = null,Object? avatar = null,Object? gender = null,Object? status = null,Object? dob = freezed,Object? createdAt = freezed,Object? active = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? staffId = freezed,Object? keycloakUserId = freezed,Object? username = freezed,Object? userType = freezed,Object? role = freezed,Object? fullName = null,Object? phone = null,Object? email = null,Object? avatar = null,Object? gender = null,Object? status = null,Object? dob = freezed,Object? createdAt = freezed,Object? active = freezed,}) {
   return _then(UserModel(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String?,keycloakUserId: freezed == keycloakUserId ? _self.keycloakUserId : keycloakUserId // ignore: cast_nullable_to_non_nullable
+as String?,staffId: freezed == staffId ? _self.staffId : staffId // ignore: cast_nullable_to_non_nullable
+as int?,keycloakUserId: freezed == keycloakUserId ? _self.keycloakUserId : keycloakUserId // ignore: cast_nullable_to_non_nullable
 as String?,username: freezed == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
 as String?,userType: freezed == userType ? _self.userType : userType // ignore: cast_nullable_to_non_nullable
 as String?,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
@@ -173,10 +175,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _idFromJson)  String? id,  String? keycloakUserId,  String? username,  String? userType,  String? role,  String fullName,  String phone,  String email,  String avatar,  String gender,  String status, @LenientDateTimeConverter()  DateTime? dob, @LenientDateTimeConverter()  DateTime? createdAt,  bool? active)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _idFromJson)  String? id, @LenientIntConverter()  int? staffId,  String? keycloakUserId,  String? username,  String? userType,  String? role,  String fullName,  String phone,  String email,  String avatar,  String gender,  String status, @LenientDateTimeConverter()  DateTime? dob, @LenientDateTimeConverter()  DateTime? createdAt,  bool? active)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UserModel() when $default != null:
-return $default(_that.id,_that.keycloakUserId,_that.username,_that.userType,_that.role,_that.fullName,_that.phone,_that.email,_that.avatar,_that.gender,_that.status,_that.dob,_that.createdAt,_that.active);case _:
+return $default(_that.id,_that.staffId,_that.keycloakUserId,_that.username,_that.userType,_that.role,_that.fullName,_that.phone,_that.email,_that.avatar,_that.gender,_that.status,_that.dob,_that.createdAt,_that.active);case _:
   return orElse();
 
 }
@@ -194,10 +196,10 @@ return $default(_that.id,_that.keycloakUserId,_that.username,_that.userType,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _idFromJson)  String? id,  String? keycloakUserId,  String? username,  String? userType,  String? role,  String fullName,  String phone,  String email,  String avatar,  String gender,  String status, @LenientDateTimeConverter()  DateTime? dob, @LenientDateTimeConverter()  DateTime? createdAt,  bool? active)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _idFromJson)  String? id, @LenientIntConverter()  int? staffId,  String? keycloakUserId,  String? username,  String? userType,  String? role,  String fullName,  String phone,  String email,  String avatar,  String gender,  String status, @LenientDateTimeConverter()  DateTime? dob, @LenientDateTimeConverter()  DateTime? createdAt,  bool? active)  $default,) {final _that = this;
 switch (_that) {
 case _UserModel():
-return $default(_that.id,_that.keycloakUserId,_that.username,_that.userType,_that.role,_that.fullName,_that.phone,_that.email,_that.avatar,_that.gender,_that.status,_that.dob,_that.createdAt,_that.active);case _:
+return $default(_that.id,_that.staffId,_that.keycloakUserId,_that.username,_that.userType,_that.role,_that.fullName,_that.phone,_that.email,_that.avatar,_that.gender,_that.status,_that.dob,_that.createdAt,_that.active);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -214,10 +216,10 @@ return $default(_that.id,_that.keycloakUserId,_that.username,_that.userType,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: _idFromJson)  String? id,  String? keycloakUserId,  String? username,  String? userType,  String? role,  String fullName,  String phone,  String email,  String avatar,  String gender,  String status, @LenientDateTimeConverter()  DateTime? dob, @LenientDateTimeConverter()  DateTime? createdAt,  bool? active)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: _idFromJson)  String? id, @LenientIntConverter()  int? staffId,  String? keycloakUserId,  String? username,  String? userType,  String? role,  String fullName,  String phone,  String email,  String avatar,  String gender,  String status, @LenientDateTimeConverter()  DateTime? dob, @LenientDateTimeConverter()  DateTime? createdAt,  bool? active)?  $default,) {final _that = this;
 switch (_that) {
 case _UserModel() when $default != null:
-return $default(_that.id,_that.keycloakUserId,_that.username,_that.userType,_that.role,_that.fullName,_that.phone,_that.email,_that.avatar,_that.gender,_that.status,_that.dob,_that.createdAt,_that.active);case _:
+return $default(_that.id,_that.staffId,_that.keycloakUserId,_that.username,_that.userType,_that.role,_that.fullName,_that.phone,_that.email,_that.avatar,_that.gender,_that.status,_that.dob,_that.createdAt,_that.active);case _:
   return null;
 
 }
@@ -229,11 +231,13 @@ return $default(_that.id,_that.keycloakUserId,_that.username,_that.userType,_tha
 @JsonSerializable()
 
 class _UserModel implements UserModel {
-  const _UserModel({@JsonKey(fromJson: _idFromJson) this.id, this.keycloakUserId, this.username, this.userType, this.role, this.fullName = '', this.phone = '', this.email = '', this.avatar = '', this.gender = '', this.status = '', @LenientDateTimeConverter() this.dob, @LenientDateTimeConverter() this.createdAt, this.active});
+  const _UserModel({@JsonKey(fromJson: _idFromJson) this.id, @LenientIntConverter() this.staffId, this.keycloakUserId, this.username, this.userType, this.role, this.fullName = '', this.phone = '', this.email = '', this.avatar = '', this.gender = '', this.status = '', @LenientDateTimeConverter() this.dob, @LenientDateTimeConverter() this.createdAt, this.active});
   factory _UserModel.fromJson(Map<String, dynamic> json) => _$UserModelFromJson(json);
 
 /// Backend id as a string, whether it arrives as `7` or `"7"`.
 @override@JsonKey(fromJson: _idFromJson) final  String? id;
+/// Staff id when the account is a CSKH/staff account.
+@override@LenientIntConverter() final  int? staffId;
 @override final  String? keycloakUserId;
 @override final  String? username;
 @override final  String? userType;
@@ -261,18 +265,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserModel&&(identical(other.id, id) || other.id == id)&&(identical(other.keycloakUserId, keycloakUserId) || other.keycloakUserId == keycloakUserId)&&(identical(other.username, username) || other.username == username)&&(identical(other.userType, userType) || other.userType == userType)&&(identical(other.role, role) || other.role == role)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.email, email) || other.email == email)&&(identical(other.avatar, avatar) || other.avatar == avatar)&&(identical(other.gender, gender) || other.gender == gender)&&(identical(other.status, status) || other.status == status)&&(identical(other.dob, dob) || other.dob == dob)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.active, active) || other.active == active));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserModel&&(identical(other.id, id) || other.id == id)&&(identical(other.staffId, staffId) || other.staffId == staffId)&&(identical(other.keycloakUserId, keycloakUserId) || other.keycloakUserId == keycloakUserId)&&(identical(other.username, username) || other.username == username)&&(identical(other.userType, userType) || other.userType == userType)&&(identical(other.role, role) || other.role == role)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.email, email) || other.email == email)&&(identical(other.avatar, avatar) || other.avatar == avatar)&&(identical(other.gender, gender) || other.gender == gender)&&(identical(other.status, status) || other.status == status)&&(identical(other.dob, dob) || other.dob == dob)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.active, active) || other.active == active));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,keycloakUserId,username,userType,role,fullName,phone,email,avatar,gender,status,dob,createdAt,active);
+    return Object.hash(runtimeType,id,staffId,keycloakUserId,username,userType,role,fullName,phone,email,avatar,gender,status,dob,createdAt,active);
 }
 
 @override
 String toString() {
-    return 'UserModel(id: $id, keycloakUserId: $keycloakUserId, username: $username, userType: $userType, role: $role, fullName: $fullName, phone: $phone, email: $email, avatar: $avatar, gender: $gender, status: $status, dob: $dob, createdAt: $createdAt, active: $active)';
+    return 'UserModel(id: $id, staffId: $staffId, keycloakUserId: $keycloakUserId, username: $username, userType: $userType, role: $role, fullName: $fullName, phone: $phone, email: $email, avatar: $avatar, gender: $gender, status: $status, dob: $dob, createdAt: $createdAt, active: $active)';
 }
 
 
@@ -283,7 +287,7 @@ abstract mixin class _$UserModelCopyWith<$Res> implements $UserModelCopyWith<$Re
   factory _$UserModelCopyWith(_UserModel value, $Res Function(_UserModel) _then) = __$UserModelCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: _idFromJson) String? id, String? keycloakUserId, String? username, String? userType, String? role, String fullName, String phone, String email, String avatar, String gender, String status,@LenientDateTimeConverter() DateTime? dob,@LenientDateTimeConverter() DateTime? createdAt, bool? active
+@JsonKey(fromJson: _idFromJson) String? id,@LenientIntConverter() int? staffId, String? keycloakUserId, String? username, String? userType, String? role, String fullName, String phone, String email, String avatar, String gender, String status,@LenientDateTimeConverter() DateTime? dob,@LenientDateTimeConverter() DateTime? createdAt, bool? active
 });
 
 
@@ -300,10 +304,11 @@ class __$UserModelCopyWithImpl<$Res>
 
 /// Create a copy of UserModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = freezed,Object? keycloakUserId = freezed,Object? username = freezed,Object? userType = freezed,Object? role = freezed,Object? fullName = null,Object? phone = null,Object? email = null,Object? avatar = null,Object? gender = null,Object? status = null,Object? dob = freezed,Object? createdAt = freezed,Object? active = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = freezed,Object? staffId = freezed,Object? keycloakUserId = freezed,Object? username = freezed,Object? userType = freezed,Object? role = freezed,Object? fullName = null,Object? phone = null,Object? email = null,Object? avatar = null,Object? gender = null,Object? status = null,Object? dob = freezed,Object? createdAt = freezed,Object? active = freezed,}) {
   return _then(_UserModel(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String?,keycloakUserId: freezed == keycloakUserId ? _self.keycloakUserId : keycloakUserId // ignore: cast_nullable_to_non_nullable
+as String?,staffId: freezed == staffId ? _self.staffId : staffId // ignore: cast_nullable_to_non_nullable
+as int?,keycloakUserId: freezed == keycloakUserId ? _self.keycloakUserId : keycloakUserId // ignore: cast_nullable_to_non_nullable
 as String?,username: freezed == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
 as String?,userType: freezed == userType ? _self.userType : userType // ignore: cast_nullable_to_non_nullable
 as String?,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable

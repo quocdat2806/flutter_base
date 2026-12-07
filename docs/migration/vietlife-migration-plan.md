@@ -128,6 +128,19 @@ thêm `.fvmrc` ở root (Flutter 3.47.9).
 > - `customer_support`: go_router (`/login` + shell 4 tab), `sessionRedirect` (không kiểm role ở client), màn đăng nhập,
 >   Tài khoản (thông tin + đăng xuất); 3 tab còn lại là `ComingSoonPage` tạm. Bỏ `DevSessionGate` khỏi CSKH
 >   (patient còn dùng tới GĐ 4). Chuỗi đang hardcode tiếng Việt như app cũ (chưa có l10n app).
+> - **2026-11-30 — lát 2 (xem lịch hẹn) xong.** `ui_kit`: `AppBottomNav` vẽ lại theo app cũ (thanh trắng, item chọn là khối
+>   xanh bo góc), `AppPickerField<T>` (ô chọn mở bottom sheet, tải thêm theo trang, tìm trong danh sách đã tải),
+>   `AppAssets`/`AppImages`/`AppSvgs` + font Roboto đóng gói trong `ui_kit/assets`. `repositories/testing.dart`:
+>   `JsonAdapter`/`apiWith`/`ok`/`page` cho test repository của mọi app.
+>   CSKH `features/appointment`: `CskhAppointmentRepository` (`GET cskh/appointments`, `GET cskh/staff`; chi tiết dùng
+>   `AppointmentRepository.getAppointment` chung), `CskhAppointmentFilter`, `StaffOptionModel`; bloc cũ 791 dòng tách thành
+>   `CskhAppointmentListBloc` / `CskhFilterOptionsBloc` / `CskhAppointmentDetailBloc`; màn danh sách, bộ lọc, chi tiết
+>   (chỉ xem). Nhãn trạng thái dùng chung `booking_ui` ("Đã tiếp nhận" thay "Đang chăm sóc" của app cũ).
+>   Dời: chip "Lịch tôi tiếp nhận" (cần `staffId` — login trả trong `StaffUserInfo`) + `canApproveStaff` ⇒ lát 4; bộ đếm /
+>   lọc MICOM ⇒ lát 4 (trang chủ); nút "Đặt lịch hộ" + mọi thao tác ⇒ lát 3.
+> - **2026-11-30 — router chuẩn hoá.** CSKH dùng `go_router_builder` (`app/routes.dart` typed route, `$appRoutes`); chi tiết
+>   lịch là `/appointments/:id` (bloc tải theo id, `$extra` chỉ hiện trước), bộ lọc `/appointments/filter`. `app_core` thêm
+>   `sessionRedirect` (cổng đăng nhập + `from`, chống chuyển hướng ra ngoài) dùng chung hai app. Quy ước ở skill mục 7.1.
 - Làm trước vì `module_cskh` (74 file) khá độc lập, người dùng nội bộ, rủi ro thấp.
 - Router riêng (`go_router` 18), redirect: chưa login → auth; tài khoản không `isStaff` → từ chối và đăng xuất; staff approval chỉ CSKH_MANAGER/ADMIN.
 - Màn: danh sách/chi tiết/đổi lịch/tạo lịch, tra cứu bệnh nhân, call center, duyệt nhân viên, đánh giá dịch vụ, thông báo, tài khoản. Chat CSKH sau khi xong `packages/chat`.

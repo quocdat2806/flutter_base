@@ -16,6 +16,9 @@ abstract class UserModel with _$UserModel implements AppUser {
     /// Backend id as a string, whether it arrives as `7` or `"7"`.
     // ignore: invalid_annotation_target
     @JsonKey(fromJson: _idFromJson) String? id,
+
+    /// Staff id when the account is a CSKH/staff account.
+    @LenientIntConverter() int? staffId,
     String? keycloakUserId,
     String? username,
     String? userType,
